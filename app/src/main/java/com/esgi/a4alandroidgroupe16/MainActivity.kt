@@ -2,46 +2,99 @@ package com.esgi.a4alandroidgroupe16
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.esgi.a4alandroidgroupe16.ui.theme._4ALAndroidGroupe16Theme
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.esgi.a4alandroidgroupe16.ui.auth.AuthViewModel
+import com.esgi.a4alandroidgroupe16.ui.auth.LoginScreen
+import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+
         setContent {
-            _4ALAndroidGroupe16Theme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+            MaterialTheme {
+                val authViewModel: AuthViewModel = viewModel()
+                val state by authViewModel.uiState
+                    .collectAsStateWithLifecycle()
+                val userId = authViewModel.currentUserId.collectAsStateWithLifecycle().value
+
+                var showRegister by rememberSaveable {
+                    mutableStateOf(false)
+                }
+
+                // QUand l'utilisateur veut revenir en arrière, sans ça, ça lui fait quitter l'app
+                // au lieu de revenir proprement sur l'écran précédent
+                BackHandler(
+                    enabled = userId == null && showRegister
+                ) {
+                    if (!state.isLoading) {
+                        authViewModel.clearError()
+                        showRegister = false
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // Padding auto qui assure d'avoir du contenu hors des elements de l'appareil (tout le temps en dessous de la barre d'état par exemple)
+                        .safeDrawingPadding()
+                ) {
+                    when {
+                        userId != null -> {
+                            Column(
+                                modifier = Modifier.padding(24.dp),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(16.dp)
+                            ) {
+                                Text(stringResource(R.string.login_success))
+                                Text(stringResource(R.string.account_id, userId))
+
+                                Button(
+                                    onClick = {
+                                        authViewModel.logout()
+                                        showRegister = false
+                                    }
+                                ) {
+                                    Text(stringResource(R.string.sign_out))
+                                }
+                            }
+                        }
+
+                        showRegister -> {
+                            RegisterScreen(
+                                state = state,
+                                onRegister = authViewModel::register,
+                                onBackToLogin = {
+                                    authViewModel.clearError()
+                                    showRegister = false
+                                }
+                            )
+                        }
+
+                        else -> {
+                            LoginScreen(
+                                state = state,
+                                onLogin = authViewModel::login,
+                                onOpenRegister = {
+                                    authViewModel.clearError()
+                                    showRegister = true
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    _4ALAndroidGroupe16Theme {
-        Greeting("Android")
     }
 }
