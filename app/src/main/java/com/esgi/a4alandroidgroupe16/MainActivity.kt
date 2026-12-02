@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.a4alandroidgroupe16.ui.auth.AuthViewModel
 import com.esgi.a4alandroidgroupe16.ui.auth.LoginScreen
 import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
+import com.esgi.a4alandroidgroupe16.ui.review.DemoReviewScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
                 var showRegister by rememberSaveable {
                     mutableStateOf(false)
                 }
+                var showDemoReview by rememberSaveable(userId) { mutableStateOf(false) }
 
                 // QUand l'utilisateur veut revenir en arrière, sans ça, ça lui fait quitter l'app
                 // au lieu de revenir proprement sur l'écran précédent
@@ -51,6 +53,11 @@ class MainActivity : ComponentActivity() {
                         .safeDrawingPadding()
                 ) {
                     when {
+                        userId != null && showDemoReview -> {
+                            BackHandler { showDemoReview = false }
+                            DemoReviewScreen(onFinish = { showDemoReview = false })
+                        }
+
                         userId != null -> {
                             Column(
                                 modifier = Modifier.padding(24.dp),
@@ -59,6 +66,10 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 Text(stringResource(R.string.login_success))
                                 Text(stringResource(R.string.account_id, userId))
+
+                                Button(onClick = { showDemoReview = true }) {
+                                    Text(stringResource(R.string.start_demo_review))
+                                }
 
                                 Button(
                                     onClick = {
