@@ -7,4 +7,8 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="review_halo_again">#FF244A</color>
+    <color name="review_halo_hard">#FF7800</color>
+    <color name="review_halo_good">#00CB63</color>
+    <color name="review_halo_easy">#3375FF</color>
 </resources>
