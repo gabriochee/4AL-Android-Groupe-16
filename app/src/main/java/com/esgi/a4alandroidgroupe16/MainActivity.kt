@@ -17,6 +17,7 @@ import com.esgi.a4alandroidgroupe16.ui.auth.AuthViewModel
 import com.esgi.a4alandroidgroupe16.ui.auth.LoginScreen
 import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
 import com.esgi.a4alandroidgroupe16.ui.review.DemoReviewScreen
+import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 val authViewModel: AuthViewModel = viewModel()
+                val reviewViewModel: ReviewViewModel = viewModel()
                 val state by authViewModel.uiState
                     .collectAsStateWithLifecycle()
                 val userId = authViewModel.currentUserId.collectAsStateWithLifecycle().value
@@ -54,8 +56,10 @@ class MainActivity : ComponentActivity() {
                 ) {
                     when {
                         userId != null && showDemoReview -> {
-                            BackHandler { showDemoReview = false }
-                            DemoReviewScreen(onFinish = { showDemoReview = false })
+                            BackHandler {
+                                if (!reviewViewModel.isSaving) showDemoReview = false
+                            }
+                            DemoReviewScreen(userId, reviewViewModel, onFinish = { showDemoReview = false })
                         }
 
                         userId != null -> {
@@ -67,7 +71,10 @@ class MainActivity : ComponentActivity() {
                                 Text(stringResource(R.string.login_success))
                                 Text(stringResource(R.string.account_id, userId))
 
-                                Button(onClick = { showDemoReview = true }) {
+                                Button(onClick = {
+                                    reviewViewModel.startSession()
+                                    showDemoReview = true
+                                }) {
                                     Text(stringResource(R.string.start_demo_review))
                                 }
 

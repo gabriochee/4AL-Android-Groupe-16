@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -23,29 +22,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.esgi.a4alandroidgroupe16.R
 
-private data class DemoCard(val front: Int, val back: Int)
+private data class DemoCard(val id: Long, val front: Int, val back: Int)
 
 private val demoCards = listOf(
-    DemoCard(R.string.demo_first_front, R.string.demo_first_back),
-    DemoCard(R.string.demo_second_front, R.string.demo_second_back)
+    DemoCard(-1L, R.string.demo_first_front, R.string.demo_first_back),
+    DemoCard(-2L, R.string.demo_second_front, R.string.demo_second_back)
 )
 
 @Composable
-fun DemoReviewScreen(onFinish: () -> Unit) {
-    // Chaque position correspond à une carte de la session dans l’ordre de passage
-    var ratings by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
-    val cardIndex = ratings.size
-    if (cardIndex >= demoCards.size) return
-    var showBack by rememberSaveable { mutableStateOf(false) }
+fun DemoReviewScreen(userId: Long, reviewViewModel: ReviewViewModel, onFinish: () -> Unit) {
+    val cardIndex = reviewViewModel.cardIndex
+    if (cardIndex >= demoCards.size) {
+        LaunchedEffect(Unit) { onFinish() }
+        return
+    }
+    val showBack = reviewViewModel.showBack
     var drag by remember(cardIndex) { mutableStateOf(Offset.Zero) }
     var dragging by remember(cardIndex) { mutableStateOf(false) }
     val card = demoCards[cardIndex]
-    fun rate(rating: ReviewRating) {
-        if (!showBack || ratings.size != cardIndex) return
-        ratings = ArrayList(ratings + rating.name)
-        showBack = false
-        if (ratings.size == demoCards.size) onFinish()
-    }
 
     // Sans clipToBounds, la carte se dessine au dessus de la barre des taches
     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
@@ -58,7 +52,7 @@ fun DemoReviewScreen(onFinish: () -> Unit) {
                 style = MaterialTheme.typography.headlineMedium
             )
             Text(stringResource(R.string.review_progress, cardIndex + 1, demoCards.size))
-            val swipe = Modifier.pointerInput(cardIndex, showBack) {
+            val swipe = if (reviewViewModel.isSaving) Modifier else Modifier.pointerInput(cardIndex, showBack) {
                 val threshold = 40.dp.toPx()
                 detectDragGestures(
                     // On peut swiper la carte que si elle est retournee
@@ -77,12 +71,15 @@ fun DemoReviewScreen(onFinish: () -> Unit) {
                         val rating = diagonalRating(drag, threshold)
                         drag = Offset.Zero
                         dragging = false
-                        if (rating != null) rate(rating)
+                        if (showBack && rating != null) {
+                            reviewViewModel.saveRating(userId, card.id, cardIndex, rating)
+                        }
                     }
                 )
             }
             Card(
-                onClick = { showBack = !showBack },
+                onClick = reviewViewModel::flipCard,
+                enabled = !reviewViewModel.isSaving,
                 modifier = Modifier.fillMaxWidth().weight(1f)
                     .then(swipe)
                     // Dessiner la carte qui bouge à la meme position que le doigt
@@ -108,10 +105,18 @@ fun DemoReviewScreen(onFinish: () -> Unit) {
                     )
                 }
             }
+            val hint = when {
+                reviewViewModel.isSaving -> R.string.review_saving
+                showBack -> R.string.review_swipe_hint
+                else -> R.string.review_flip_hint
+            }
             Text(
-                text = stringResource(if (showBack) R.string.review_swipe_hint else R.string.review_flip_hint),
+                text = stringResource(hint),
                 modifier = Modifier.alpha(if (dragging) 0f else 1f)
             )
+            if (reviewViewModel.saveFailed) {
+                Text(stringResource(R.string.review_save_failed), color = MaterialTheme.colorScheme.error)
+            }
         }
         if (dragging) {
             val selected = diagonalRating(drag, 1f)
@@ -127,8 +132,11 @@ fun DemoReviewScreen(onFinish: () -> Unit) {
                     }
                     drawRect(
                         brush = Brush.radialGradient(
-                            0f to color.copy(alpha = 0.95f),
-                            0.48f to color.copy(alpha = 0.60f),
+                            // radialGradient nécessite 3 points pour définir l'opacité
+                            // premier point = le centre, deuxième point = la moitié du rayon
+                            // troisième point = le bord
+                            0f to color.copy(alpha = 1f),
+                            0.5f to color.copy(alpha = 0.5f),
                             1f to color.copy(alpha = 0f),
                             center = corner,
                             radius = size.minDimension

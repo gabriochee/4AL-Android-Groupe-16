@@ -26,10 +26,12 @@
     <string name="review_back">Verso - Français</string>
     <string name="review_flip_hint">Touchez la carte pour la retourner.</string>
     <string name="review_swipe_hint">Glissez la carte en diagonale pour l’évaluer.</string>
-    <string name="rating_again">↖ Again</string>
-    <string name="rating_hard">Hard ↗</string>
-    <string name="rating_good">↙ Good</string>
-    <string name="rating_easy">Easy ↘</string>
+    <string name="review_save_failed">Enregistrement impossible. Glissez à nouveau pour réessayer.</string>
+    <string name="review_saving">Enregistrement de la révision...</string>
+    <string name="rating_again">Again</string>
+    <string name="rating_hard">Hard</string>
+    <string name="rating_good">Good</string>
+    <string name="rating_easy">Easy</string>
     <string name="demo_first_front">I look forward to it.</string>
     <string name="demo_first_back">J’ai hâte.</string>
     <string name="demo_second_front">Could you give me a hand?</string>

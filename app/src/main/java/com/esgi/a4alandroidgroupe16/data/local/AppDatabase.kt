@@ -6,11 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [UserEntity::class],
-    version = 1
+    entities = [UserEntity::class, ReviewEntity::class],
+    version = 2
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
+    abstract fun reviewDao(): ReviewDao
 
     companion object{
         // volatile pour être demandé par différents threads

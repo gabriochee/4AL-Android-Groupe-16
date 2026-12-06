@@ -1,0 +1,15 @@
+package com.esgi.a4alandroidgroupe16.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+
+@Dao
+interface ReviewDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(review: ReviewEntity)
+
+    @Query("SELECT * FROM reviews WHERE userId = :userId AND cardId = :cardId ORDER BY reviewedAt, rowid")
+    suspend fun historyForCard(userId: Long, cardId: Long): List<ReviewEntity>
+}
