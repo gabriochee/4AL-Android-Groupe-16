@@ -19,7 +19,7 @@
     <string name="email_required">Vous devez saisir un email.</string>
     <string name="password_required">Vous devez saisir un mot de passe.</string>
     <string name="unexpected_error">Une erreur est survenue. Réessayez.</string>
-    <string name="start_demo_review">Réviser les deux cartes de démo</string>
+    <string name="start_demo_review">Réviser les cartes de démo</string>
     <string name="demo_review_title">Anglais du quotidien</string>
     <string name="review_progress">Carte %1$d sur %2$d</string>
     <string name="review_front">Recto - Anglais</string>
@@ -34,6 +34,13 @@
     <string name="rating_easy">Easy</string>
     <string name="demo_first_front">I look forward to it.</string>
     <string name="demo_first_back">J’ai hâte.</string>
-    <string name="demo_second_front">Could you give me a hand?</string>
+    <string name="demo_second_front">Could you give me a hand ?</string>
     <string name="demo_second_back">Tu peux me donner un coup de main ?</string>
+    <string name="schedule_load_failed">Impossible de charger les échéances.</string>
+    <string name="retry_review">Réessayer</string>
+    <string name="no_due_cards">Aucune carte à revoir pour le moment</string>
+    <string name="session_complete">Session terminée</string>
+    <string name="next_reviews">Prochaines révisions</string>
+    <string name="card_due_date">%1$s - %2$s</string>
+    <string name="close_review">Fermer</string>
 </resources>

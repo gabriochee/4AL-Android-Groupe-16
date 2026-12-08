@@ -21,10 +21,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.esgi.a4alandroidgroupe16.R
+import java.text.DateFormat
+import java.util.Date
 
-private data class DemoCard(val id: Long, val front: Int, val back: Int)
+internal data class DemoCard(val id: Long, val front: Int, val back: Int)
 
-private val demoCards = listOf(
+internal val demoCards = listOf(
     DemoCard(-1L, R.string.demo_first_front, R.string.demo_first_back),
     DemoCard(-2L, R.string.demo_second_front, R.string.demo_second_back)
 )
@@ -32,14 +34,41 @@ private val demoCards = listOf(
 @Composable
 fun DemoReviewScreen(userId: Long, reviewViewModel: ReviewViewModel, onFinish: () -> Unit) {
     val cardIndex = reviewViewModel.cardIndex
-    if (cardIndex >= demoCards.size) {
-        LaunchedEffect(Unit) { onFinish() }
+    val sessionCards = reviewViewModel.sessionCards
+    LaunchedEffect(userId) {
+        if (!reviewViewModel.hasSession) reviewViewModel.startSession(userId)
+    }
+    if (!reviewViewModel.hasSession || reviewViewModel.isLoading) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    if (reviewViewModel.loadFailed) {
+        Column(Modifier.padding(22.dp)) {
+            Text(stringResource(R.string.schedule_load_failed))
+            Button(onClick = { reviewViewModel.startSession(userId) }) { Text(stringResource(R.string.retry_review)) }
+        }
+        return
+    }
+    if (cardIndex >= sessionCards.size) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(if (sessionCards.isEmpty()) R.string.no_due_cards else R.string.session_complete),
+                style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.next_reviews))
+            for (demoCard in demoCards) {
+                val dueAt = reviewViewModel.dueDates[demoCard.id]
+                if (dueAt != null) {
+                    val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(dueAt))
+                    Text(stringResource(R.string.card_due_date, stringResource(demoCard.front), date))
+                }
+            }
+            Button(onClick = onFinish) { Text(stringResource(R.string.close_review)) }
+        }
         return
     }
     val showBack = reviewViewModel.showBack
     var drag by remember(cardIndex) { mutableStateOf(Offset.Zero) }
     var dragging by remember(cardIndex) { mutableStateOf(false) }
-    val card = demoCards[cardIndex]
+    val card = demoCards.first { it.id == sessionCards[cardIndex] }
 
     // Sans clipToBounds, la carte se dessine au dessus de la barre des taches
     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
@@ -51,7 +80,7 @@ fun DemoReviewScreen(userId: Long, reviewViewModel: ReviewViewModel, onFinish: (
                 text = stringResource(R.string.demo_review_title),
                 style = MaterialTheme.typography.headlineMedium
             )
-            Text(stringResource(R.string.review_progress, cardIndex + 1, demoCards.size))
+            Text(stringResource(R.string.review_progress, cardIndex + 1, sessionCards.size))
             val swipe = if (reviewViewModel.isSaving) Modifier else Modifier.pointerInput(cardIndex, showBack) {
                 val threshold = 40.dp.toPx()
                 detectDragGestures(

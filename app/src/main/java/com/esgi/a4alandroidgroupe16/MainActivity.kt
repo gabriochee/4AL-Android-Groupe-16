@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                     when {
                         userId != null && showDemoReview -> {
                             BackHandler {
-                                if (!reviewViewModel.isSaving) showDemoReview = false
+                                if (!reviewViewModel.isSaving && !reviewViewModel.isLoading) showDemoReview = false
                             }
                             DemoReviewScreen(userId, reviewViewModel, onFinish = { showDemoReview = false })
                         }
@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                                 Text(stringResource(R.string.account_id, userId))
 
                                 Button(onClick = {
-                                    reviewViewModel.startSession()
+                                    reviewViewModel.startSession(userId)
                                     showDemoReview = true
                                 }) {
                                     Text(stringResource(R.string.start_demo_review))

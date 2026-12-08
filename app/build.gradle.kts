@@ -38,6 +38,9 @@ android {
 }
 
 dependencies {
+    implementation("one.felsen.fsrskt:fsrskt:1.0.1") {
+        exclude(group = "org.jetbrains.dokka")
+    }
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

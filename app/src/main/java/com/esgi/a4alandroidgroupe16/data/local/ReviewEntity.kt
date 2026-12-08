@@ -21,5 +21,8 @@ data class ReviewEntity(
     val userId: Long,
     val cardId: Long,
     val rating: String,
-    val reviewedAt: Long
+    val reviewedAt: Long,
+    val difficulty: Double,
+    val stability: Double,
+    val dueAt: Long
 )
