@@ -20,55 +20,61 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.a4alandroidgroupe16.R
 import java.text.DateFormat
 import java.util.Date
 
-internal data class DemoCard(val id: Long, val front: Int, val back: Int)
-
-internal val demoCards = listOf(
-    DemoCard(-1L, R.string.demo_first_front, R.string.demo_first_back),
-    DemoCard(-2L, R.string.demo_second_front, R.string.demo_second_back)
-)
-
 @Composable
-fun DemoReviewScreen(userId: Long, reviewViewModel: ReviewViewModel, onFinish: () -> Unit) {
+internal fun DemoReviewScreen(userId: Long, deck: DemoDeckVariant, reviewViewModel: ReviewViewModel, onFinish: () -> Unit) {
     val cardIndex = reviewViewModel.cardIndex
     val sessionCards = reviewViewModel.sessionCards
-    LaunchedEffect(userId) {
-        if (!reviewViewModel.hasSession) reviewViewModel.startSession(userId)
-    }
-    if (!reviewViewModel.hasSession || reviewViewModel.isLoading) {
+
+    if (reviewViewModel.isLoading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
+
     if (reviewViewModel.loadFailed) {
         Column(Modifier.padding(22.dp)) {
             Text(stringResource(R.string.schedule_load_failed))
-            Button(onClick = { reviewViewModel.startSession(userId) }) { Text(stringResource(R.string.retry_review)) }
+            Button(onClick = { reviewViewModel.startSession(userId, deck) }) { Text(stringResource(R.string.retry_review)) }
         }
         return
     }
+
     if (cardIndex >= sessionCards.size) {
         Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
             Text(stringResource(if (sessionCards.isEmpty()) R.string.no_due_cards else R.string.session_complete),
                 style = MaterialTheme.typography.headlineSmall)
+
             Text(stringResource(R.string.next_reviews))
-            for (demoCard in demoCards) {
+
+            for (demoCard in deck.cards) {
                 val dueAt = reviewViewModel.dueDates[demoCard.id]
+
                 if (dueAt != null) {
                     val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(dueAt))
                     Text(stringResource(R.string.card_due_date, stringResource(demoCard.front), date))
                 }
             }
+
             Button(onClick = onFinish) { Text(stringResource(R.string.close_review)) }
         }
         return
     }
+
     val showBack = reviewViewModel.showBack
     var drag by remember(cardIndex) { mutableStateOf(Offset.Zero) }
     var dragging by remember(cardIndex) { mutableStateOf(false) }
-    val card = demoCards.first { it.id == sessionCards[cardIndex] }
+    val card = deck.cards.first { it.id == sessionCards[cardIndex] }
+    val dictionary: DictionaryViewModel = viewModel()
+    val definition = dictionary.definition
+
+    if (definition != null) {
+        DefinitionSheet(definition, onDismiss = dictionary::close, onRetry = { dictionary.open(deck.target, definition.word) })
+    }
 
     // Sans clipToBounds, la carte se dessine au dessus de la barre des taches
     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
@@ -80,9 +86,12 @@ fun DemoReviewScreen(userId: Long, reviewViewModel: ReviewViewModel, onFinish: (
                 text = stringResource(R.string.demo_review_title),
                 style = MaterialTheme.typography.headlineMedium
             )
+
             Text(stringResource(R.string.review_progress, cardIndex + 1, sessionCards.size))
+
             val swipe = if (reviewViewModel.isSaving) Modifier else Modifier.pointerInput(cardIndex, showBack) {
                 val threshold = 40.dp.toPx()
+
                 detectDragGestures(
                     // On peut swiper la carte que si elle est retournee
                     onDragStart = { dragging = showBack },
@@ -98,8 +107,10 @@ fun DemoReviewScreen(userId: Long, reviewViewModel: ReviewViewModel, onFinish: (
                     },
                     onDragEnd = {
                         val rating = diagonalRating(drag, threshold)
+
                         drag = Offset.Zero
                         dragging = false
+
                         if (showBack && rating != null) {
                             reviewViewModel.saveRating(userId, card.id, cardIndex, rating)
                         }
@@ -125,40 +136,52 @@ fun DemoReviewScreen(userId: Long, reviewViewModel: ReviewViewModel, onFinish: (
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                 ) {
                     Text(
-                        text = stringResource(if (showBack) R.string.review_back else R.string.review_front),
+                        text = if (showBack) stringResource(R.string.review_back, stringResource(deck.backLanguage.label))
+                            else stringResource(R.string.review_front, stringResource(deck.target.label)),
                         style = MaterialTheme.typography.labelLarge
                     )
-                    Text(
-                        text = stringResource(if (showBack) card.back else card.front),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
+
+                    if (showBack) {
+                        Text(stringResource(card.back), style = MaterialTheme.typography.headlineSmall)
+                    } else {
+                        DictionaryCardText(stringResource(card.front)) { word -> dictionary.open(deck.target, word) }
+                    }
                 }
             }
             val hint = when {
+
                 reviewViewModel.isSaving -> R.string.review_saving
+
                 showBack -> R.string.review_swipe_hint
+
                 else -> R.string.review_flip_hint
             }
+
             Text(
                 text = stringResource(hint),
                 modifier = Modifier.alpha(if (dragging) 0f else 1f)
             )
+
             if (reviewViewModel.saveFailed) {
                 Text(stringResource(R.string.review_save_failed), color = MaterialTheme.colorScheme.error)
             }
         }
         if (dragging) {
             val selected = diagonalRating(drag, 1f)
+
             for (rating in ReviewRating.entries) {
                 val active = rating == selected
                 val color = colorResource(rating.haloColor)
+
                 Canvas(modifier = Modifier.align(rating.corner).size(235.dp)) {
+
                     val corner = when (rating) {
                         ReviewRating.Again -> Offset.Zero
                         ReviewRating.Hard -> Offset(size.width, 0f)
                         ReviewRating.Good -> Offset(0f, size.height)
                         ReviewRating.Easy -> Offset(size.width, size.height)
                     }
+
                     drawRect(
                         brush = Brush.radialGradient(
                             // radialGradient nécessite 3 points pour définir l'opacité
@@ -173,6 +196,7 @@ fun DemoReviewScreen(userId: Long, reviewViewModel: ReviewViewModel, onFinish: (
                         alpha = if (active) 1f else 0.35f
                     )
                 }
+
                 Surface(
                     modifier = Modifier.align(rating.corner).padding(horizontal = 20.dp, vertical = 38.dp),
                     shape = RoundedCornerShape(18.dp),

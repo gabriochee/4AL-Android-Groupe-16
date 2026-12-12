@@ -18,6 +18,7 @@ import com.esgi.a4alandroidgroupe16.ui.auth.LoginScreen
 import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
 import com.esgi.a4alandroidgroupe16.ui.review.DemoReviewScreen
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
+import com.esgi.a4alandroidgroupe16.ui.review.DailyPhrasesDeck
 
 class MainActivity : ComponentActivity() {
 
@@ -36,6 +37,13 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(false)
                 }
                 var showDemoReview by rememberSaveable(userId) { mutableStateOf(false) }
+                val deck = DailyPhrasesDeck
+                val preferences = remember { getSharedPreferences("deck_languages", MODE_PRIVATE) }
+                val deckKey = "$userId/${deck.id}"
+                var languageCode by remember(deckKey) {
+                    mutableStateOf(preferences.getString(deckKey, deck.variants.first().target.code))
+                }
+                val variant = deck.variants.find { it.target.code == languageCode } ?: deck.variants.first()
 
                 // QUand l'utilisateur veut revenir en arrière, sans ça, ça lui fait quitter l'app
                 // au lieu de revenir proprement sur l'écran précédent
@@ -59,7 +67,7 @@ class MainActivity : ComponentActivity() {
                             BackHandler {
                                 if (!reviewViewModel.isSaving && !reviewViewModel.isLoading) showDemoReview = false
                             }
-                            DemoReviewScreen(userId, reviewViewModel, onFinish = { showDemoReview = false })
+                            DemoReviewScreen(userId, variant, reviewViewModel, onFinish = { showDemoReview = false })
                         }
 
                         userId != null -> {
@@ -71,8 +79,27 @@ class MainActivity : ComponentActivity() {
                                 Text(stringResource(R.string.login_success))
                                 Text(stringResource(R.string.account_id, userId))
 
+                                Text(stringResource(R.string.demo_deck_language))
+                                var choosingLanguage by remember { mutableStateOf(false) }
+                                Box {
+                                    OutlinedButton(onClick = { choosingLanguage = true }) {
+                                        Text(stringResource(variant.target.label))
+                                    }
+                                    DropdownMenu(expanded = choosingLanguage, onDismissRequest = { choosingLanguage = false }) {
+                                        for (option in deck.variants) {
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(option.target.label)) },
+                                                onClick = {
+                                                    languageCode = option.target.code
+                                                    preferences.edit().putString(deckKey, option.target.code).apply()
+                                                    choosingLanguage = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
                                 Button(onClick = {
-                                    reviewViewModel.startSession(userId)
+                                    reviewViewModel.startSession(userId, variant)
                                     showDemoReview = true
                                 }) {
                                     Text(stringResource(R.string.start_demo_review))

@@ -33,7 +33,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     var loadFailed by mutableStateOf(false)
         private set
 
-    fun startSession(userId: Long) {
+    internal fun startSession(userId: Long, deck: DemoDeckVariant) {
         if (isLoading || isSaving) return
         sessionId = UUID.randomUUID().toString()
         cardIndex = 0
@@ -45,7 +45,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
         isLoading = true
         viewModelScope.launch {
             try {
-                val ids = demoCards.map { it.id }
+                val ids = deck.cards.map { it.id }
                 dueDates = repository.dueDates(userId, ids)
                 val now = System.currentTimeMillis()
                 sessionCards = ids.filter { isDue(dueDates[it], now) }
