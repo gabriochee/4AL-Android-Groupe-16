@@ -1,4 +1,4 @@
-dpackage com.esgi.a4alandroidgroupe16.ui.progression
+package com.esgi.a4alandroidgroupe16.ui.progression
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
