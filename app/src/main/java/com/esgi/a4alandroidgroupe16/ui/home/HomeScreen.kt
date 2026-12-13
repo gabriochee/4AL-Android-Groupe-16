@@ -104,7 +104,8 @@ private fun LevelWidget(level: Level) {
     }
 }
 
-private fun gradeColor(grade: Grade): Color = when (grade) {
+// Couleur de chaque grade, partagée avec l'écran Progression
+internal fun gradeColor(grade: Grade): Color = when (grade) {
     Grade.Bronze -> Color(0xFF9C4A1E)
     Grade.Argent -> Color(0xFF8A8A8A)
     Grade.Or -> Color(0xFFD4A017)

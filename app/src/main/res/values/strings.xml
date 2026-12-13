@@ -67,4 +67,18 @@
     <string name="grade_bronze">Bronze</string>
     <string name="grade_silver">Argent</string>
     <string name="grade_gold">Or</string>
+
+    <!-- Progression -->
+    <string name="progression_back">‹ Accueil</string>
+    <string name="progression_title">Niveaux et défis</string>
+    <string name="progression_grade">◇ %1$s</string>
+    <string name="progression_next_level">Prochain niveau dans %1$d XP</string>
+    <string name="progression_streak_title">Assiduité</string>
+    <plurals name="progression_streak_days">
+        <item quantity="one">%1$d jour d’affilée</item>
+        <item quantity="other">%1$d jours d’affilée</item>
+    </plurals>
+    <string name="progression_xp_rules_title">Gagner de l’XP</string>
+    <string name="progression_xp_rule_card">+1 XP par carte révisée</string>
+    <string name="progression_xp_rule_bonus">+2 XP si la réponse est évaluée Good ou Easy</string>
 </resources>
