@@ -5,7 +5,7 @@
     <string name="password">Mot de passe</string>
     <string name="confirm_password">Confirmer le mot de passe</string>
     <string name="creating">Création...</string>
-    <string name="register">S’inscrire</string>
+    <string name="register">S\'inscrire</string>
     <string name="back_to_login">Retour à la connexion</string>
     <string name="connect">Connexion</string>
     <string name="signing_in">Connexion...</string>
@@ -31,7 +31,7 @@
     <string name="dictionary_loading">Recherche de la définition...</string>
     <string name="dictionary_not_found">Aucune définition trouvée pour ce mot dans cette langue.</string>
     <string name="dictionary_unavailable">Impossible de charger la définition. Vérifiez votre connexion et réessayez.</string>
-    <string name="review_swipe_hint">Glissez la carte en diagonale pour l’évaluer.</string>
+    <string name="review_swipe_hint">Glissez la carte en diagonale pour l\'évaluer.</string>
     <string name="review_save_failed">Enregistrement impossible. Glissez à nouveau pour réessayer.</string>
     <string name="review_saving">Enregistrement de la révision...</string>
     <string name="rating_again">Again</string>
@@ -39,14 +39,16 @@
     <string name="rating_good">Good</string>
     <string name="rating_easy">Easy</string>
     <string name="demo_first_front">I look forward to it.</string>
-    <string name="demo_first_back">J’ai hâte.</string>
+    <string name="demo_first_back">J\'ai hâte.</string>
     <string name="demo_second_front">Could you give me a hand ?</string>
     <string name="demo_second_back">Tu peux me donner un coup de main ?</string>
     <string name="schedule_load_failed">Impossible de charger les échéances.</string>
     <string name="retry_review">Réessayer</string>
     <string name="no_due_cards">Aucune carte à revoir pour le moment</string>
-    <string name="session_complete">Session terminée</string>
+    <string name="session_complete">Bilan de session</string>
+    <string name="reviewed_card">%1$d carte révisée</string>
+    <string name="reviewed_cards">%1$d cartes révisées</string>
+    <string name="review_duration">Durée de la session - %1$d min %2$02d s</string>
     <string name="next_reviews">Prochaines révisions</string>
-    <string name="card_due_date">%1$s - %2$s</string>
     <string name="close_review">Fermer</string>
 </resources>

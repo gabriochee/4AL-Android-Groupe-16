@@ -1,6 +1,7 @@
 package com.esgi.a4alandroidgroupe16.ui.review
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,8 +17,9 @@ import kotlinx.coroutines.launch
 
 class ReviewViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = ReviewRepository(AppDatabase.getInstance(application))
-    private var sessionId = ""
-    internal val hasSession: Boolean get() = sessionId.isNotEmpty()
+    private var session: ReviewSession? = null
+    internal var summary by mutableStateOf<ReviewSessionSummary?>(null)
+        private set
 
     var cardIndex by mutableStateOf(0)
     var showBack by mutableStateOf(false)
@@ -35,7 +37,8 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
 
     internal fun startSession(userId: Long, deck: DemoDeckVariant) {
         if (isLoading || isSaving) return
-        sessionId = UUID.randomUUID().toString()
+        session = null
+        summary = null
         cardIndex = 0
         showBack = false
         saveFailed = false
@@ -43,12 +46,25 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
         sessionCards = emptyList()
         dueDates = emptyMap()
         isLoading = true
+
         viewModelScope.launch {
             try {
                 val ids = deck.cards.map { it.id }
+
                 dueDates = repository.dueDates(userId, ids)
+
                 val now = System.currentTimeMillis()
+
                 sessionCards = ids.filter { isDue(dueDates[it], now) }
+
+                if (sessionCards.isNotEmpty()) {
+                    session = ReviewSession(
+                        id = UUID.randomUUID().toString(),
+                        cardCount = sessionCards.size,
+                        // Plus adapté pour chronométrer
+                        startedAt = SystemClock.elapsedRealtime()
+                    )
+                }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -64,10 +80,12 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     internal fun saveRating(userId: Long, cardId: Long, position: Int, rating: ReviewRating) {
+        val currentSession = session ?: return
         if (isSaving || !showBack || position != cardIndex) return
 
+        val answeredAtMillis = SystemClock.elapsedRealtime()
         val review = ReviewAnswer(
-            sessionId = sessionId,
+            sessionId = currentSession.id,
             position = position,
             userId = userId,
             cardId = cardId,
@@ -75,13 +93,16 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
             fsrsRating = rating.fsrsRating,
             reviewedAt = System.currentTimeMillis()
         )
+
         isSaving = true
         saveFailed = false
         // Sauvegarde asynchrone
         viewModelScope.launch {
             try {
-                val dueAt = repository.save(review)
-                dueDates = dueDates + (cardId to dueAt)
+                val saved = repository.save(review)
+
+                dueDates = dueDates + (cardId to saved.dueAt)
+                summary = currentSession.recordSavedRating(saved.position, saved.rating, answeredAtMillis)
                 cardIndex++
                 showBack = false
             } catch (exception: CancellationException) {

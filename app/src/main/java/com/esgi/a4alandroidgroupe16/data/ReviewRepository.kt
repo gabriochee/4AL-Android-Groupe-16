@@ -30,18 +30,20 @@ internal class ReviewRepository(private val db: AppDatabase) {
         return dao.latestForCard(userId, cardId)
     }
 
-    suspend fun save(review: ReviewAnswer): Long = db.withTransaction {
+    suspend fun save(review: ReviewAnswer): ReviewEntity = db.withTransaction {
         val existing = dao.findPassage(review.sessionId, review.position)
 
         if (existing != null) {
             // Un passage déjà enregistré garde sa note et son échéance
-            existing.dueAt
+            existing
         } else {
             val previous = latest(review.userId, review.cardId)
+            // Quand previous = null, c'est la première fois que l'on révise la carte
+            // Le maxOf est surtout présent comme un filet de sécurité. On prend la date la plus récente
             val reviewedAt = maxOf(previous?.reviewedAt ?: review.reviewedAt, review.reviewedAt)
             val scheduled = scheduler.schedule(previous, review.copy(reviewedAt = reviewedAt))
             dao.insert(scheduled)
-            scheduled.dueAt
+            scheduled
         }
     }
 }
