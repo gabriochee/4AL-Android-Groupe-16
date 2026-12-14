@@ -27,8 +27,8 @@
     <string name="review_progress">Carte %1$d sur %2$d</string>
     <string name="review_front">Recto - %1$s</string>
     <string name="review_back">Verso - %1$s</string>
-    <string name="review_flip_hint">Touchez un mot souligné pour le sa définition, ou touchez la carte pour la retourner.</string>
-    <string name="dictionary_loading">Recherche de la définition...</string>
+    <string name="review_flip_hint">Touchez un mot souligné pour voir ses définitions, ou touchez la carte pour la retourner.</string>
+    <string name="dictionary_loading">Recherche des définitions...</string>
     <string name="dictionary_not_found">Aucune définition trouvée pour ce mot dans cette langue.</string>
     <string name="dictionary_unavailable">Impossible de charger la définition. Vérifiez votre connexion et réessayez.</string>
     <string name="review_swipe_hint">Glissez la carte en diagonale pour l\'évaluer.</string>

@@ -6,11 +6,12 @@ internal enum class DeckLanguage(
     val code: String,
     val label: Int,
     val dictionaryUrl: String,
-    // Fonction pour renvoyer la définition étant donné que chaque API à son format
+    // Chaque langue fournit une fonction qui transforme le JSON en texte ou renvoie null.
     val readDefinition: (String) -> String?
 ) {
+    // Les deux-points de ::readFreeDictionary permettent de passer la fonction sans l'appeler.
     English("en", R.string.language_english,
         "https://api.dictionaryapi.dev/api/v2/entries/en/{word}", ::readFreeDictionary),
     French("fr", R.string.language_french,
-        "https://api.wiktapi.dev/v1/fr/word/{word}?lang=fr", ::readWiktApi)
+        "https://api.wiktapi.dev/v1/fr/word/{word}/definitions?lang=fr", ::readWiktApi)
 }

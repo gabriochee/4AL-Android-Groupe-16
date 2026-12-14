@@ -42,17 +42,31 @@ internal fun DictionaryCardText(sentence: String, onWordClick: (String) -> Unit)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DefinitionSheet(state: DefinitionUiState, onDismiss: () -> Unit, onRetry: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+            Modifier.fillMaxWidth().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // state.word est le mot
             Text(state.word, style = MaterialTheme.typography.headlineSmall)
 
             when {
                 state.entry != null -> {
-                    Text(state.entry.definition)
+                    Column(
+                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // On découpe le texte à chaque ligne vide pour retrouver les groupes.
+                        for (group in state.entry.definition.split("\n\n")) {
+                            // La première ligne contient la catégorie grammaticale.
+                            val category = group.substringBefore('\n')
+                            if (category.isNotEmpty()) {
+                                Text(category, style = MaterialTheme.typography.titleMedium)
+                            }
+                            // Tout ce qui suit le premier saut de ligne forme la liste numérotée.
+                            Text(group.substringAfter('\n'))
+                        }
+                    }
                 }
 
                 state.errorMessageRes != null -> {
