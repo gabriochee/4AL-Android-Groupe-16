@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Fichiers locaux de Visual Studio Code
+.vscode/
+*.code-workspace
+.history/
+.vscode-test/
+.vscode-server/
