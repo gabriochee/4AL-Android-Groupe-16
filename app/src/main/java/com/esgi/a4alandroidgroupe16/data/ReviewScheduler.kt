@@ -35,7 +35,7 @@ internal class ReviewScheduler(private val zone: ZoneId = ZoneId.systemDefault()
         }
 
         // Est-ce que les 2 dernières révisions eurent lieu le même jour ? C'est important pour le calcul de FSRS
-        val sameDay = previous != null && studyDay(previous.reviewedAt) == studyDay(review.reviewedAt)
+        val sameDay = previous != null && studyDay(previous.reviewedAt, zone) == studyDay(review.reviewedAt, zone)
         // Prochaine échéance pour réviser la carte
         val next = calculator.review(state, review.fsrsRating, elapsed, sameDay)
 
@@ -54,10 +54,10 @@ internal class ReviewScheduler(private val zone: ZoneId = ZoneId.systemDefault()
             dueAt = review.reviewedAt + (next.stability * millisPerDay).roundToLong()
         )
     }
-
-    // Passer l'heure de révision de la carte à l'heure locale de l'appareil
-    private fun studyDay(time: Long) =
-        Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
 }
+
+// FSRS et la progression utilisent le même jour local pour une révision.
+internal fun studyDay(time: Long, zone: ZoneId) =
+    Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
 
 internal fun isDue(dueAt: Long?, now: Long): Boolean = dueAt == null || dueAt <= now

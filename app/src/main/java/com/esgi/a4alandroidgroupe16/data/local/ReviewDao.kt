@@ -13,6 +13,13 @@ interface ReviewDao {
     @Query("SELECT * FROM reviews WHERE sessionId = :sessionId AND position = :position")
     suspend fun findPassage(sessionId: String, position: Int): ReviewEntity?
 
+    @Query("""
+        SELECT * FROM reviews
+        WHERE userId = :userId AND reviewedAt >= :startMillis AND reviewedAt < :endMillis
+        ORDER BY reviewedAt, rowid
+    """)
+    suspend fun getReviews(userId: Long, startMillis: Long, endMillis: Long): List<ReviewEntity>
+
     @Query("SELECT * FROM reviews WHERE userId = :userId AND cardId = :cardId ORDER BY reviewedAt DESC, rowid DESC LIMIT 1")
     suspend fun latestForCard(userId: Long, cardId: Long): ReviewEntity?
 
