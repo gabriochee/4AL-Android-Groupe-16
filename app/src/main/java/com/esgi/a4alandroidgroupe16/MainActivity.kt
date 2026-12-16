@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
                                 xp = progressionViewModel.xp,
                                 streak = progressionViewModel.streak,
                                 longestStreak = progressionViewModel.longestStreak,
+                                challengeDays = progressionViewModel.challengeDays,
                                 onBack = { showProgression = false },
                                 modifier = Modifier.padding(24.dp)
                             )

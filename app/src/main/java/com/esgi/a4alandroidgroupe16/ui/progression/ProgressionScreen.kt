@@ -30,6 +30,7 @@ internal fun ProgressionScreen(
     xp: Int,
     streak: Int,
     longestStreak: Int,
+    challengeDays: Int,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -65,6 +66,13 @@ internal fun ProgressionScreen(
                 BadgeBox(badge, badge.isUnlocked(longestStreak), Modifier.weight(1f))
             }
         }
+
+        Text(
+            text = stringResource(R.string.progression_challenge_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        ChallengeCard(challengeDays)
 
         XpRulesCard()
     }
@@ -182,6 +190,49 @@ private fun BadgeBox(badge: Badge, unlocked: Boolean, modifier: Modifier = Modif
     }
 }
 
+// Carte du défi : "Réviser 4 jours différents  2 / 4", sa barre et sa récompense
+@Composable
+private fun ChallengeCard(daysReviewed: Int) {
+    // Au-delà de 4 jours le défi est déjà réussi, on reste sur "4 / 4"
+    val days = minOf(daysReviewed, CHALLENGE_DAYS)
+    val completed = days == CHALLENGE_DAYS
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(BorderStroke(1.dp, Color(0xFFE0E0E0)), RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.progression_challenge_goal, CHALLENGE_DAYS),
+                modifier = Modifier.weight(1f),
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = stringResource(R.string.progression_challenge_progress, days, CHALLENGE_DAYS),
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+
+        LinearProgressIndicator(
+            progress = { days.toFloat() / CHALLENGE_DAYS },
+            modifier = Modifier.fillMaxWidth(),
+            color = Color(0xFF171717),
+            trackColor = Color(0xFFF3F3F3)
+        )
+
+        Text(
+            text = stringResource(
+                if (completed) R.string.progression_challenge_done else R.string.progression_challenge_reward,
+                CHALLENGE_XP
+            ),
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
 // Carte qui rappelle les règles pour gagner de l'XP
 @Composable
 private fun XpRulesCard() {
@@ -202,5 +253,12 @@ private fun XpRulesCard() {
 @Preview(showBackground = true)
 @Composable
 private fun ProgressionScreenPreview() {
-    ProgressionScreen(xp = 320, streak = 4, longestStreak = 8, onBack = {}, modifier = Modifier.padding(24.dp))
+    ProgressionScreen(
+        xp = 320,
+        streak = 4,
+        longestStreak = 8,
+        challengeDays = 2,
+        onBack = {},
+        modifier = Modifier.padding(24.dp)
+    )
 }

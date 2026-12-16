@@ -8,7 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.esgi.a4alandroidgroupe16.data.ReviewRepository
 import com.esgi.a4alandroidgroupe16.data.local.AppDatabase
-import com.esgi.a4alandroidgroupe16.ui.home.xpForRating
+import com.esgi.a4alandroidgroupe16.ui.home.totalXp
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -28,14 +28,20 @@ class ProgressionViewModel(application: Application) : AndroidViewModel(applicat
     var longestStreak by mutableStateOf(0)
         private set
 
+    // Nombre de jours révisés cette semaine, pour le défi
+    var challengeDays by mutableStateOf(0)
+        private set
+
     fun load(userId: Long) {
         viewModelScope.launch {
             try {
                 // Tout est recalculé depuis l'historique des révisions, rien n'est stocké en double
                 val reviewsByDay = reviewRepository.getReviewsByDay(userId)
-                xp = reviewsByDay.values.flatten().sumOf { xpForRating(it.rating) }
-                streak = currentStreak(reviewsByDay.keys, LocalDate.now())
+                val today = LocalDate.now()
+                xp = totalXp(reviewsByDay)
+                streak = currentStreak(reviewsByDay.keys, today)
                 longestStreak = longestStreak(reviewsByDay.keys)
+                challengeDays = daysReviewedThisWeek(reviewsByDay.keys, today)
             } catch (exception: CancellationException) {
                 // L'annulation de la coroutine doit être relancée, ce n'est pas une erreur
                 throw exception

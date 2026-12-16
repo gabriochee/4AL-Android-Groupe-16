@@ -2,6 +2,10 @@
 package com.esgi.a4alandroidgroupe16.ui.home
 
 import com.esgi.a4alandroidgroupe16.R
+import com.esgi.a4alandroidgroupe16.data.local.ReviewEntity
+import com.esgi.a4alandroidgroupe16.ui.progression.CHALLENGE_XP
+import com.esgi.a4alandroidgroupe16.ui.progression.completedChallenges
+import java.time.LocalDate
 
 // Les grades, du plus bas au plus haut, avec l'XP minimum pour les atteindre
 internal enum class Grade(val label: Int, val minXp: Int) {
@@ -14,6 +18,14 @@ internal enum class Grade(val label: Int, val minXp: Int) {
 internal fun xpForRating(rating: String): Int {
     val bonus = if (rating == "Good" || rating == "Easy") 2 else 0
     return 1 + bonus
+}
+
+// XP total, utilisé par l'accueil et l'écran Progression : les révisions + les défis réussis.
+// Une semaine réussie n'est comptée qu'une fois, donc sa récompense n'est jamais donnée en double
+internal fun totalXp(reviewsByDay: Map<LocalDate, List<ReviewEntity>>): Int {
+    val reviewsXp = reviewsByDay.values.flatten().sumOf { xpForRating(it.rating) }
+    val challengesXp = completedChallenges(reviewsByDay.keys) * CHALLENGE_XP
+    return reviewsXp + challengesXp
 }
 
 // Ce que le widget de niveau affiche : le grade actuel, l'XP total et l'XP du prochain grade

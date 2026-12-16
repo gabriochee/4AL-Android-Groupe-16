@@ -13,8 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
-    private val db = AppDatabase.getInstance(application)
-    private val reviewRepository = ReviewRepository(db)
+    private val reviewRepository = ReviewRepository(AppDatabase.getInstance(application))
 
     // Nombre de cartes à revoir aujourd'hui
     var dueCount by mutableStateOf(0)
@@ -34,8 +33,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
                 // L'XP est recalculé depuis l'historique des révisions :
                 // chaque révision n'est enregistrée qu'une fois, donc elle ne rapporte qu'une fois
-                val ratings = db.reviewDao().ratingsForUser(userId)
-                xp = ratings.sumOf { xpForRating(it) }
+                xp = totalXp(reviewRepository.getReviewsByDay(userId))
             } catch (exception: CancellationException) {
                 // L'annulation de la coroutine doit être relancée, ce n'est pas une erreur
                 throw exception
