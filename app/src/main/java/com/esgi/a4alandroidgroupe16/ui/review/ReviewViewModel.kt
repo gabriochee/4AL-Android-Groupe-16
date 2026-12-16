@@ -21,6 +21,8 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     private var session: ReviewSession? = null
     internal var summary by mutableStateOf<ReviewSessionSummary?>(null)
         private set
+    internal var isDailyReview = false
+        private set
 
     var cardIndex by mutableStateOf(0)
     var showBack by mutableStateOf(false)
@@ -39,6 +41,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
 
     internal fun startSession(userId: Long, deckId: Long? = null) {
         if (isLoading || isSaving) return
+        isDailyReview = deckId == null
         session = null
         upcomingCards = null
         summary = null

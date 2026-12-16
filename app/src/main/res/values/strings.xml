@@ -35,7 +35,6 @@
     <string name="schedule_load_failed">Impossible de charger les échéances.</string>
     <string name="retry_review">Réessayer</string>
     <string name="no_due_cards">Aucune carte à revoir pour le moment</string>
-    <string name="session_complete">Bilan de session</string>
     <string name="reviewed_card">%1$d carte révisée</string>
     <string name="reviewed_cards">%1$d cartes révisées</string>
     <string name="review_duration">Durée de la session - %1$d min %2$02d s</string>
@@ -136,10 +135,7 @@
     <!-- Bilan de session -->
     <string name="summary_title">Session terminée</string>
     <string name="summary_xp">+%1$d XP</string>
-    <plurals name="summary_cards">
-        <item quantity="one">%1$d carte révisée</item>
-        <item quantity="other">%1$d cartes révisées</item>
-    </plurals>
     <string name="summary_ratings_title">Vos évaluations</string>
     <string name="summary_back_home">Retour à l’accueil</string>
+    <string name="summary_back_deck">Retour au deck</string>
 </resources>
