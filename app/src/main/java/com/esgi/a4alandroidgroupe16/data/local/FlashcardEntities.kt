@@ -6,7 +6,6 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
-import androidx.room.TypeConverter
 
 enum class DeckType { CLASSIC, LANGUAGE }
 enum class CardSide { FRONT, BACK }
@@ -84,32 +83,7 @@ data class CardMediaEntity(
 
 data class CardWithMedia(
     @Embedded val card: CardEntity,
+    val reviewDueAt: Long?,
     @Relation(parentColumn = "id", entityColumn = "cardId")
     val media: List<CardMediaEntity>,
 )
-
-class FlashcardConverters {
-    @TypeConverter
-    fun deckTypeToString(value: DeckType): String = value.name
-
-    @TypeConverter
-    fun stringToDeckType(value: String): DeckType = DeckType.valueOf(value)
-
-    @TypeConverter
-    fun cardSideToString(value: CardSide): String = value.name
-
-    @TypeConverter
-    fun stringToCardSide(value: String): CardSide = CardSide.valueOf(value)
-
-    @TypeConverter
-    fun mediaTypeToString(value: MediaType): String = value.name
-
-    @TypeConverter
-    fun stringToMediaType(value: String): MediaType = MediaType.valueOf(value)
-
-    @TypeConverter
-    fun reviewStateToString(value: CardReviewState): String = value.name
-
-    @TypeConverter
-    fun stringToReviewState(value: String): CardReviewState = CardReviewState.valueOf(value)
-}

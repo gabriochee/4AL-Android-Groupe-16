@@ -75,8 +75,8 @@
     <string name="deck_cards_heading">Flashcards</string>
     <string name="deck_no_cards">Aucune carte pour le moment.</string>
     <string name="start_review">Réviser</string>
-    <string name="review">Session de révision</string>
-    <string name="review_not_connected">La session de révision de ce deck sera reliée à FSRS prochainement.</string>
+    <string name="review_text_only">Seules les cartes avec du texte au recto et au verso sont incluses dans les révisions.</string>
+    <string name="review_text_flip_hint">Touchez la carte pour la retourner.</string>
     <string name="card_new">Créer une carte</string>
     <string name="card_front_label">Recto</string>
     <string name="card_back_label">Verso</string>

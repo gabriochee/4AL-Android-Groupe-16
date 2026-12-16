@@ -13,6 +13,14 @@ internal class ReviewRepository(private val db: AppDatabase) {
     private val zone = ZoneId.systemDefault()
     private val scheduler = ReviewScheduler(zone)
 
+    suspend fun loadDeck(userId: Long, deckId: Long): ReviewDeck? {
+        val cardsDao = db.flashcardDao()
+        val deck = cardsDao.findDeck(deckId, userId) ?: return null
+        val cards = cardsDao.getCards(deckId, userId)
+        return textReviewDeck(deck.name, cards)
+    }
+
+    // Date de début incluse et date de fin exclue.
     suspend fun getReviews(
         userId: Long,
         from: LocalDate? = null,
@@ -21,14 +29,12 @@ internal class ReviewRepository(private val db: AppDatabase) {
         var startMillis = Long.MIN_VALUE
         var endMillis = Long.MAX_VALUE
 
-        // Date de début incluse et date de fin exclue.
         if (from != null) startMillis = from.atStartOfDay(zone).toInstant().toEpochMilli()
         if (until != null) endMillis = until.atStartOfDay(zone).toInstant().toEpochMilli()
 
         return dao.getReviews(userId, startMillis, endMillis)
     }
 
-    // Une clé par jour de révision, même si plusieurs sessions ont eu lieu ce jour-là.
     suspend fun getReviewsByDay(
         userId: Long,
         from: LocalDate? = null,
@@ -40,7 +46,6 @@ internal class ReviewRepository(private val db: AppDatabase) {
         }
     }
 
-    // Renvoie les dates de révisions de chaque carte pour un utilisateur précis
     suspend fun dueDates(userId: Long, cardIds: List<Long>): Map<Long, Long?> {
         // cle : id de carte    valeur : temps unix ou null
         val dates = mutableMapOf<Long, Long?>()

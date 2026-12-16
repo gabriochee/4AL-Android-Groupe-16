@@ -9,6 +9,19 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+private const val CARDS_WITH_DUE_DATE = """
+    SELECT cards.*, (
+        SELECT reviews.dueAt FROM reviews
+        WHERE reviews.userId = :userId AND reviews.cardId = cards.id
+        ORDER BY reviews.reviewedAt DESC, reviews.rowid DESC LIMIT 1
+    ) AS reviewDueAt
+    FROM cards
+    INNER JOIN decks ON decks.id = cards.deckId
+    WHERE decks.userId = :userId
+"""
+
+private const val CARDS_FOR_DECK = CARDS_WITH_DUE_DATE + " AND cards.deckId = :deckId ORDER BY cards.id"
+
 @Dao
 interface FlashcardDao {
     @Query("SELECT * FROM decks WHERE userId = :userId ORDER BY name COLLATE NOCASE, id")
@@ -30,17 +43,15 @@ interface FlashcardDao {
     suspend fun deleteDeck(deckId: Long, userId: Long): Int
 
     @Transaction
-    @Query("SELECT * FROM cards WHERE deckId = :deckId ORDER BY id")
-    fun observeCards(deckId: Long): Flow<List<CardWithMedia>>
+    @Query(CARDS_FOR_DECK)
+    fun observeCards(deckId: Long, userId: Long): Flow<List<CardWithMedia>>
 
     @Transaction
-    @Query(
-        """
-        SELECT cards.* FROM cards
-        INNER JOIN decks ON decks.id = cards.deckId
-        WHERE cards.id = :cardId AND decks.userId = :userId
-        """
-    )
+    @Query(CARDS_FOR_DECK)
+    suspend fun getCards(deckId: Long, userId: Long): List<CardWithMedia>
+
+    @Transaction
+    @Query(CARDS_WITH_DUE_DATE + " AND cards.id = :cardId")
     fun observeCard(cardId: Long, userId: Long): Flow<CardWithMedia?>
 
     @Insert

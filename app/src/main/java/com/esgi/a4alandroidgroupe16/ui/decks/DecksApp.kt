@@ -1,5 +1,6 @@
 package com.esgi.a4alandroidgroupe16.ui.decks
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -37,6 +38,8 @@ import com.esgi.a4alandroidgroupe16.R
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
 import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
+import com.esgi.a4alandroidgroupe16.ui.review.ReviewScreen
+import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
 
 private const val LIBRARY = "library"
 private const val CREATE_DECK = "create-deck"
@@ -251,13 +254,16 @@ fun DecksApp(
                     }
                 }
             }
-            composable(REVIEW, arguments = listOf(deckArgument)) {
-                Page(stringResource(R.string.review)) {
-                    Text(stringResource(R.string.review_not_connected))
-                    TextButton(onClick = { nav.popBackStack() }) {
-                        Text(stringResource(R.string.back))
-                    }
-                }
+            composable(REVIEW, arguments = listOf(deckArgument)) { entry ->
+                val deckId = requireNotNull(entry.arguments).getLong("deckId")
+                val reviewViewModel: ReviewViewModel = viewModel()
+                BackHandler(enabled = reviewViewModel.isSaving) { }
+                ReviewScreen(
+                    userId = userId,
+                    reviewViewModel = reviewViewModel,
+                    onStart = { reviewViewModel.startSession(userId, deckId) },
+                    onFinish = { nav.popBackStack() }
+                )
             }
         }
     }
