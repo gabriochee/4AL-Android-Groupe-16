@@ -41,8 +41,10 @@ sealed interface CardEditorState {
     data object Error : CardEditorState
 }
 
-class DecksViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = AppDatabase.getInstance(application)
+class DecksViewModel @JvmOverloads constructor(
+    application: Application,
+    private val database: AppDatabase = AppDatabase.getInstance(application),
+) : AndroidViewModel(application) {
     private val dao = database.flashcardDao()
 
     private val _processing = MutableStateFlow(false)

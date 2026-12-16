@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     id("com.google.devtools.ksp") version "2.3.12"
+    id("org.jetbrains.kotlinx.kover") version "0.9.8"
 }
 
 ksp {
@@ -61,5 +62,23 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
     testImplementation(libs.junit)
     testImplementation("org.json:json:20240303")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+kover {
+    reports {
+        filters {
+            includes {
+                classes("com.esgi.a4alandroidgroupe16.ui.decks.DecksViewModel*")
+            }
+        }
+        verify {
+            rule {
+                minBound(50)
+            }
+        }
+    }
 }
