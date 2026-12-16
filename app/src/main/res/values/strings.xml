@@ -42,9 +42,6 @@
     <string name="schedule_load_failed">Impossible de charger les échéances.</string>
     <string name="retry_review">Réessayer</string>
     <string name="no_due_cards">Aucune carte à revoir pour le moment</string>
-    <string name="session_complete">Bilan de session</string>
-    <string name="reviewed_card">%1$d carte révisée</string>
-    <string name="reviewed_cards">%1$d cartes révisées</string>
     <string name="review_duration">Durée de la session - %1$d min %2$02d s</string>
     <string name="next_reviews">Prochaines révisions</string>
     <string name="close_review">Fermer</string>
