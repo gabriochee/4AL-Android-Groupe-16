@@ -6,7 +6,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -16,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.esgi.a4alandroidgroupe16.R
 import com.esgi.a4alandroidgroupe16.ui.home.xpForRating
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewRating
+import com.esgi.a4alandroidgroupe16.ui.theme.AppTheme
 
 // Écran "Session terminée" : sans état, il affiche le nombre de cartes par note
 @Composable
@@ -43,18 +43,18 @@ internal fun SessionSummaryScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF171717), RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(20.dp))
                 .padding(20.dp)
         ) {
             Text(
                 text = stringResource(R.string.summary_xp, xp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = pluralStringResource(R.plurals.summary_cards, cards, cards),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -77,8 +77,7 @@ internal fun SessionSummaryScreen(
 
         Button(
             onClick = onBackHome,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF171717), contentColor = Color.White)
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.summary_back_home))
         }
@@ -102,15 +101,19 @@ private fun RatingBox(rating: ReviewRating, count: Int, modifier: Modifier = Mod
 @Preview(showBackground = true, heightDp = 700)
 @Composable
 private fun SessionSummaryScreenPreview() {
-    SessionSummaryScreen(
-        deckName = "Anglais du quotidien",
-        ratingCounts = mapOf(
-            ReviewRating.Again to 1,
-            ReviewRating.Hard to 1,
-            ReviewRating.Good to 7,
-            ReviewRating.Easy to 3
-        ),
-        onBackHome = {},
-        modifier = Modifier.padding(24.dp)
-    )
+    AppTheme {
+        Surface {
+            SessionSummaryScreen(
+                deckName = "Anglais du quotidien",
+                ratingCounts = mapOf(
+                    ReviewRating.Again to 1,
+                    ReviewRating.Hard to 1,
+                    ReviewRating.Good to 7,
+                    ReviewRating.Easy to 3
+                ),
+                onBackHome = {},
+                modifier = Modifier.padding(24.dp)
+            )
+        }
+    }
 }

@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,14 +23,16 @@ import com.esgi.a4alandroidgroupe16.ui.home.HomeViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewScreen
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.DailyPhrasesDeck
+import com.esgi.a4alandroidgroupe16.ui.theme.AppTheme
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
 
         setContent {
-            MaterialTheme {
+            AppTheme {
                 val authViewModel: AuthViewModel = viewModel()
                 val reviewViewModel: ReviewViewModel = viewModel()
                 val state by authViewModel.uiState

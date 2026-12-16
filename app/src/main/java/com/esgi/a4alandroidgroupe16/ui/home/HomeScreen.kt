@@ -8,12 +8,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.esgi.a4alandroidgroupe16.R
+import com.esgi.a4alandroidgroupe16.ui.theme.AppTheme
+import com.esgi.a4alandroidgroupe16.ui.theme.Ink
+import com.esgi.a4alandroidgroupe16.ui.theme.LightPanel
 
 // L'écran ne fait qu'afficher ce qu'on lui donne : les données viennent du HomeViewModel
 @Composable
@@ -33,25 +37,26 @@ internal fun HomeScreen(
 // Carte noire "Révisions du jour"
 @Composable
 private fun TodayReviewsCard(dueCount: Int, deckCount: Int, onStartReview: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF171717), RoundedCornerShape(20.dp))
+            .background(colors.primaryContainer, RoundedCornerShape(20.dp))
             .padding(20.dp)
     ) {
-        Text(stringResource(R.string.home_today_reviews), color = Color.White, style = MaterialTheme.typography.labelSmall)
+        Text(stringResource(R.string.home_today_reviews), color = colors.onPrimaryContainer, style = MaterialTheme.typography.labelSmall)
 
         Text(
             text = dueCount.toString(),
-            color = Color.White,
+            color = colors.onPrimaryContainer,
             style = MaterialTheme.typography.displayMedium,
             fontWeight = FontWeight.Bold
         )
 
         Row(modifier = Modifier.fillMaxWidth()) {
-            Text(pluralStringResource(R.plurals.home_cards_due, dueCount), color = Color.White)
+            Text(pluralStringResource(R.plurals.home_cards_due, dueCount), color = colors.onPrimaryContainer)
             Spacer(Modifier.weight(1f))
-            Text(pluralStringResource(R.plurals.home_decks, deckCount, deckCount), color = Color.White)
+            Text(pluralStringResource(R.plurals.home_decks, deckCount, deckCount), color = colors.onPrimaryContainer)
         }
 
         Spacer(Modifier.height(16.dp))
@@ -61,7 +66,12 @@ private fun TodayReviewsCard(dueCount: Int, deckCount: Int, onStartReview: () ->
             // Pas de révision possible s'il n'y a aucune carte à revoir
             enabled = dueCount > 0,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF171717))
+            colors = ButtonDefaults.buttonColors(
+                containerColor = LightPanel,
+                contentColor = Ink,
+                disabledContainerColor = colors.onPrimaryContainer.copy(alpha = 0.12f),
+                disabledContentColor = colors.onPrimaryContainer.copy(alpha = 0.8f)
+            )
         ) {
             Text(stringResource(if (dueCount > 0) R.string.home_start_review else R.string.home_nothing_due))
         }
@@ -76,7 +86,7 @@ private fun LevelWidget(level: Level) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFF3F3F3), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -99,21 +109,26 @@ private fun LevelWidget(level: Level) {
             progress = { level.progress },
             modifier = Modifier.fillMaxWidth(),
             color = color,
-            trackColor = Color.White
+            trackColor = MaterialTheme.colorScheme.surface
         )
     }
 }
 
 // Couleur de chaque grade, partagée avec l'écran Progression
+@Composable
 internal fun gradeColor(grade: Grade): Color = when (grade) {
-    Grade.Bronze -> Color(0xFF9C4A1E)
-    Grade.Argent -> Color(0xFF8A8A8A)
-    Grade.Or -> Color(0xFFD4A017)
+    Grade.Bronze -> colorResource(R.color.grade_bronze)
+    Grade.Argent -> colorResource(R.color.grade_silver)
+    Grade.Or -> colorResource(R.color.grade_gold)
 }
 
 // Aperçu dans Android Studio, avec les valeurs de la maquette
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
-    HomeScreen(dueCount = 24, deckCount = 3, xp = 320, onStartReview = {}, modifier = Modifier.padding(24.dp))
+    AppTheme {
+        Surface {
+            HomeScreen(dueCount = 24, deckCount = 3, xp = 320, onStartReview = {}, modifier = Modifier.padding(24.dp))
+        }
+    }
 }

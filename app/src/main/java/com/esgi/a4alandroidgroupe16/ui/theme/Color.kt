@@ -2,10 +2,15 @@ package com.esgi.a4alandroidgroupe16.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+internal val Ink = Color(0xFF181818)
+internal val LightCard = Color(0xFFFAFAFA)
+internal val LightPanel = Color(0xFFF1F1F1)
+internal val LightBorder = Color(0xFFDDDDDD)
+internal val LightMutedText = Color(0xFF555555)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+internal val NightBackground = Color(0xFF101010)
+internal val NightCard = Color(0xFF1C1C1C)
+internal val NightPanel = Color(0xFF252525)
+internal val NightHighlight = Color(0xFF333333)
+internal val NightBorder = Color(0xFF494949)
+internal val NightMutedText = Color(0xFFCACACA)

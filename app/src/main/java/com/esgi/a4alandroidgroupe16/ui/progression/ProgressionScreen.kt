@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -21,6 +22,8 @@ import com.esgi.a4alandroidgroupe16.ui.home.Grade
 import com.esgi.a4alandroidgroupe16.ui.home.Level
 import com.esgi.a4alandroidgroupe16.ui.home.gradeColor
 import com.esgi.a4alandroidgroupe16.ui.home.levelFor
+import com.esgi.a4alandroidgroupe16.ui.theme.AppTheme
+import com.esgi.a4alandroidgroupe16.ui.theme.Ink
 
 // Écran "Niveaux et défis" : sans état, il affiche ce qu'on lui donne
 @Composable
@@ -60,7 +63,7 @@ private fun GradeCard(level: Level) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFF3F3F3), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -83,7 +86,7 @@ private fun GradeCard(level: Level) {
             progress = { level.progress },
             modifier = Modifier.fillMaxWidth(),
             color = color,
-            trackColor = Color.White
+            trackColor = MaterialTheme.colorScheme.surface
         )
 
         // XP qui manque pour le grade suivant (rien à afficher au grade le plus haut)
@@ -97,14 +100,19 @@ private fun GradeCard(level: Level) {
         // Les 3 grades, chacun dans sa couleur, comme sur la maquette
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (grade in Grade.entries) {
+                val badgeColor = when (grade) {
+                    Grade.Bronze -> colorResource(R.color.badge_bronze)
+                    Grade.Argent -> colorResource(R.color.badge_silver)
+                    Grade.Or -> colorResource(R.color.badge_gold)
+                }
                 Text(
                     text = stringResource(grade.label),
-                    color = Color.White,
+                    color = if (grade == Grade.Bronze) Color.White else Ink,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .weight(1f)
-                        .background(gradeColor(grade), RoundedCornerShape(50))
+                        .background(badgeColor, RoundedCornerShape(50))
                         .padding(vertical = 6.dp)
                         .wrapContentWidth(Alignment.CenterHorizontally)
                 )
@@ -119,7 +127,7 @@ private fun StreakCard(streak: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(BorderStroke(1.dp, Color(0xFFE0E0E0)), RoundedCornerShape(16.dp))
+            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(16.dp))
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -128,7 +136,7 @@ private fun StreakCard(streak: Int) {
             text = "★",
             modifier = Modifier
                 .size(32.dp)
-                .background(Color(0xFFF3F3F3), CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
                 .wrapContentSize(Alignment.Center)
         )
         Text(
@@ -144,7 +152,7 @@ private fun XpRulesCard() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(BorderStroke(1.dp, Color(0xFFE0E0E0)), RoundedCornerShape(16.dp))
+            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(16.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -158,5 +166,9 @@ private fun XpRulesCard() {
 @Preview(showBackground = true)
 @Composable
 private fun ProgressionScreenPreview() {
-    ProgressionScreen(xp = 320, streak = 4, onBack = {}, modifier = Modifier.padding(24.dp))
+    AppTheme {
+        Surface {
+            ProgressionScreen(xp = 320, streak = 4, onBack = {}, modifier = Modifier.padding(24.dp))
+        }
+    }
 }

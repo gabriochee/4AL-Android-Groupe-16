@@ -14,6 +14,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.esgi.a4alandroidgroupe16.R
+import com.esgi.a4alandroidgroupe16.ui.theme.AppTheme
 
 @Composable
 fun LoginScreen(
@@ -91,7 +92,7 @@ fun LoginScreen(
 @Preview
 @Composable
 fun LoginScreenPreview() {
-    MaterialTheme {
+    AppTheme {
         Surface {
             LoginScreen(
                 state = AuthUiState(),

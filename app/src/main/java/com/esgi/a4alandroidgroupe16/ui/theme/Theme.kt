@@ -1,57 +1,85 @@
 package com.esgi.a4alandroidgroupe16.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val LightColors = lightColorScheme(
+    primary = Ink,
+    onPrimary = Color.White,
+    primaryContainer = Ink,
+    onPrimaryContainer = Color.White,
+    inversePrimary = LightPanel,
+    secondary = Ink,
+    onSecondary = Color.White,
+    secondaryContainer = LightPanel,
+    onSecondaryContainer = Ink,
+    tertiary = LightMutedText,
+    onTertiary = Color.White,
+    tertiaryContainer = LightPanel,
+    onTertiaryContainer = Ink,
+    background = Color.White,
+    onBackground = Ink,
+    surface = Color.White,
+    onSurface = Ink,
+    surfaceVariant = LightPanel,
+    onSurfaceVariant = LightMutedText,
+    inverseSurface = Ink,
+    inverseOnSurface = Color.White,
+    outline = Color(0xFF808080),
+    outlineVariant = LightBorder,
+    surfaceBright = Color.White,
+    surfaceDim = LightBorder,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = LightCard,
+    surfaceContainer = LightPanel,
+    surfaceContainerHigh = LightPanel,
+    surfaceContainerHighest = LightBorder
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val DarkColors = darkColorScheme(
+    primary = LightPanel,
+    onPrimary = Ink,
+    primaryContainer = NightHighlight,
+    onPrimaryContainer = Color.White,
+    inversePrimary = Ink,
+    secondary = LightPanel,
+    onSecondary = Ink,
+    secondaryContainer = NightPanel,
+    onSecondaryContainer = LightPanel,
+    tertiary = NightMutedText,
+    onTertiary = Ink,
+    tertiaryContainer = NightHighlight,
+    onTertiaryContainer = LightPanel,
+    background = NightBackground,
+    onBackground = LightPanel,
+    surface = NightBackground,
+    onSurface = LightPanel,
+    surfaceVariant = NightHighlight,
+    onSurfaceVariant = NightMutedText,
+    inverseSurface = LightPanel,
+    inverseOnSurface = Ink,
+    outline = Color(0xFF999999),
+    outlineVariant = NightBorder,
+    surfaceBright = NightHighlight,
+    surfaceDim = NightBackground,
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = NightCard,
+    surfaceContainer = NightPanel,
+    surfaceContainerHigh = NightHighlight,
+    surfaceContainerHighest = NightBorder
 )
 
 @Composable
-fun _4ALAndroidGroupe16Theme(
+fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = Typography,
         content = content
     )
