@@ -17,6 +17,8 @@ import com.esgi.a4alandroidgroupe16.ui.auth.AuthViewModel
 import com.esgi.a4alandroidgroupe16.ui.auth.LoginScreen
 import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
 import com.esgi.a4alandroidgroupe16.ui.decks.DecksApp
+import com.esgi.a4alandroidgroupe16.ui.home.HomeScreen
+import com.esgi.a4alandroidgroupe16.ui.home.HomeViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.DemoReviewScreen
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.DailyPhrasesDeck
@@ -83,13 +85,28 @@ class MainActivity : ComponentActivity() {
                         }
 
                         userId != null -> {
+                            val homeViewModel: HomeViewModel = viewModel()
+                            // Recharge l'accueil à l'arrivée sur l'écran (donc aussi après une session)
+                            // et quand on change la langue du deck de démo
+                            LaunchedEffect(userId, variant) {
+                                homeViewModel.load(userId, variant.cards.map { it.id })
+                            }
+
                             Column(
                                 modifier = Modifier.padding(24.dp),
                                 verticalArrangement =
                                     Arrangement.spacedBy(16.dp)
                             ) {
-                                Text(stringResource(R.string.login_success))
-                                Text(stringResource(R.string.account_id, userId))
+                                HomeScreen(
+                                    dueCount = homeViewModel.dueCount,
+                                    // Un seul deck de démo tant que la bibliothèque n'existe pas
+                                    deckCount = 1,
+                                    xp = homeViewModel.xp,
+                                    onStartReview = {
+                                        reviewViewModel.startSession(userId, variant)
+                                        showDemoReview = true
+                                    }
+                                )
 
                                 Text(stringResource(R.string.demo_deck_language))
                                 var choosingLanguage by remember { mutableStateOf(false) }
@@ -110,14 +127,9 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 }
+                                
                                 Button(onClick = { showDeckLibrary = true }) {
                                     Text(stringResource(R.string.open_deck_library))
-                                }
-                                Button(onClick = {
-                                    reviewViewModel.startSession(userId, variant)
-                                    showDemoReview = true
-                                }) {
-                                    Text(stringResource(R.string.start_demo_review))
                                 }
 
                                 Button(

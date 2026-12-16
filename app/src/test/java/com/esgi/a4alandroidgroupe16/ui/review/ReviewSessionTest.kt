@@ -13,7 +13,7 @@ class ReviewSessionTest {
         val first = session.recordSavedRating(0, "Again", start + 5 * second)
         assertNull(first)
 
-        val durationSeconds = 60 + 15
+        val durationSeconds: Long = 60L + 15
         val end = start + durationSeconds * second
         val summary = session.recordSavedRating(1, "Easy", end)
 

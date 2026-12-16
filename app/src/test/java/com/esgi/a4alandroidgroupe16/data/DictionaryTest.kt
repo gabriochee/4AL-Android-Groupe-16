@@ -26,6 +26,39 @@ class DictionaryTest {
     private val dao = FakeDictionaryDao()
 
     @Test
+    fun englishDefinitionsAreGroupedAndNumberedWithoutDuplicates() {
+        val response = """
+            [{"meanings":[
+                {"partOfSpeech":"Adverb","definitions":[{"definition":"In this direction."}]},
+                {"partOfSpeech":"preposition","definitions":[{"definition":"Towards."}]}
+            ]},{"meanings":[
+                {"partOfSpeech":"preposition","definitions":[{"definition":"Towards."},{"definition":"For."}]}
+            ]}]
+        """
+        val expected = "Adverb\n1. In this direction.\n\npreposition\n1. Towards.\n2. For."
+        assertEquals(expected, readFreeDictionary(response))
+    }
+
+    @Test
+    fun frenchDefinitionsAreGroupedAcrossEntries() {
+        val response = """
+            {"definitions":[
+                {"pos":"noun","senses":[{"glosses":["Ouverture.","Accès."]}]},
+                {"pos":"verb","senses":[{"glosses":["Forme de porter."]}]},
+                {"pos":"noun","senses":[{"glosses":["Entrée."]}]}
+            ]}
+        """
+        val expected = "noun\n1. Ouverture.\n2. Accès.\n3. Entrée.\n\nverb\n1. Forme de porter."
+        assertEquals(expected, readWiktApi(response))
+    }
+
+    @Test
+    fun emptyDefinitionsAreIgnored() {
+        assertNull(readFreeDictionary("""[{"meanings":[{"definitions":[{"definition":null}]}]}]"""))
+        assertNull(readWiktApi("""{"definitions":[{"pos":"adj","senses":[{"glosses":[" "]}]}]}"""))
+    }
+
+    @Test
     fun wordsExcludePunctuationAndKeepContractions() {
         val words = dictionaryWords.findAll("Don't re-read «école, hâte?»").map { it.value }.toList()
         assertEquals(listOf("Don't", "re-read", "école", "hâte"), words)
@@ -33,16 +66,18 @@ class DictionaryTest {
 
     @Test
     fun aSecondLookupUsesTheCacheRegardlessOfCase() = runBlocking {
+        dao.save(DictionaryEntry("fr", "école", "Ancienne définition"))
         var calls = 0
 
-        val repository = DictionaryRepository(dao) { language, key ->
+        val repository = DictionaryRepository(dao) { _, _ ->
             calls++
-            "${language.code}: $key"
+            "noun\n1. Lieu d’étude."
         }
         val first = repository.lookup(DeckLanguage.French, "École")
         val second = repository.lookup(DeckLanguage.French, "école")
 
         assertEquals("école", first?.word)
+        assertEquals("noun\n1. Lieu d’étude.", first?.definition)
         assertEquals(first, second)
         assertEquals(1, calls)
     }

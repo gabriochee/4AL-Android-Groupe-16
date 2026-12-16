@@ -3,10 +3,42 @@ package com.esgi.a4alandroidgroupe16.data
 import androidx.room.withTransaction
 import com.esgi.a4alandroidgroupe16.data.local.AppDatabase
 import com.esgi.a4alandroidgroupe16.data.local.ReviewEntity
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal class ReviewRepository(private val db: AppDatabase) {
     private val dao = db.reviewDao()
-    private val scheduler = ReviewScheduler()
+    private val zone = ZoneId.systemDefault()
+    private val scheduler = ReviewScheduler(zone)
+
+    suspend fun getReviews(
+        userId: Long,
+        from: LocalDate? = null,
+        until: LocalDate? = null
+    ): List<ReviewEntity> {
+        var startMillis = Long.MIN_VALUE
+        var endMillis = Long.MAX_VALUE
+
+        // Date de début incluse et date de fin exclue.
+        if (from != null) startMillis = from.atStartOfDay(zone).toInstant().toEpochMilli()
+        if (until != null) endMillis = until.atStartOfDay(zone).toInstant().toEpochMilli()
+
+        return dao.getReviews(userId, startMillis, endMillis)
+    }
+
+    // Une clé par jour de révision, même si plusieurs sessions ont eu lieu ce jour-là.
+    suspend fun getReviewsByDay(
+        userId: Long,
+        from: LocalDate? = null,
+        until: LocalDate? = null
+    ): Map<LocalDate, List<ReviewEntity>> {
+        val reviews = getReviews(userId, from, until)
+        return withContext(Dispatchers.Default) {
+            groupReviewsByDay(reviews, zone)
+        }
+    }
 
     // Renvoie les dates de révisions de chaque carte pour un utilisateur précis
     suspend fun dueDates(userId: Long, cardIds: List<Long>): Map<Long, Long?> {
@@ -46,4 +78,8 @@ internal class ReviewRepository(private val db: AppDatabase) {
             scheduled
         }
     }
+}
+
+internal fun groupReviewsByDay(reviews: List<ReviewEntity>, zone: ZoneId): Map<LocalDate, List<ReviewEntity>> {
+    return reviews.groupBy { review -> studyDay(review.reviewedAt, zone) }
 }
