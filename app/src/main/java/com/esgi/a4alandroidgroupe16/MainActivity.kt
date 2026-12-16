@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +24,8 @@ import com.esgi.a4alandroidgroupe16.ui.home.HomeViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.DemoReviewScreen
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.DailyPhrasesDeck
+import com.esgi.a4alandroidgroupe16.ui.reminders.ReminderScreen
+import com.esgi.a4alandroidgroupe16.ui.reminders.ReminderViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -48,6 +52,7 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(preferences.getString(deckKey, deck.variants.first().target.code))
                 }
                 val variant = deck.variants.find { it.target.code == languageCode } ?: deck.variants.first()
+                var showReminders by rememberSaveable(userId) { mutableStateOf(false) }
 
                 // QUand l'utilisateur veut revenir en arrière, sans ça, ça lui fait quitter l'app
                 // au lieu de revenir proprement sur l'écran précédent
@@ -70,6 +75,19 @@ class MainActivity : ComponentActivity() {
                         .safeDrawingPadding()
                 ) {
                     when {
+                        userId != null && showReminders -> {
+                            val reminderViewModel: ReminderViewModel = viewModel()
+                            BackHandler { showReminders = false }
+
+                            ReminderScreen(
+                                settings = reminderViewModel.settings,
+                                onEnabledChange = reminderViewModel::setEnabled,
+                                onTimeChange = reminderViewModel::setTime,
+                                onBack = { showReminders = false },
+                                modifier = Modifier.padding(24.dp)
+                            )
+                        }
+
                         userId != null && showDemoReview -> {
                             BackHandler {
                                 if (!reviewViewModel.isSaving && !reviewViewModel.isLoading) showDemoReview = false
@@ -93,7 +111,8 @@ class MainActivity : ComponentActivity() {
                             }
 
                             Column(
-                                modifier = Modifier.padding(24.dp),
+                                
+                                modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
                                 verticalArrangement =
                                     Arrangement.spacedBy(16.dp)
                             ) {
@@ -130,6 +149,10 @@ class MainActivity : ComponentActivity() {
                                 
                                 Button(onClick = { showDeckLibrary = true }) {
                                     Text(stringResource(R.string.open_deck_library))
+                                }
+
+                                Button(onClick = { showReminders = true }) {
+                                    Text(stringResource(R.string.open_reminders))
                                 }
 
                                 Button(

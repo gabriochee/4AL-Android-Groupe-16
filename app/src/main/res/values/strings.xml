@@ -106,6 +106,15 @@
 
 
 
+    <!-- Rappels -->
+    <string name="open_reminders">Régler les rappels</string>
+    <string name="reminder_back">‹ Accueil</string>
+    <string name="reminder_title">Rappels</string>
+    <string name="reminder_daily">Rappel quotidien</string>
+    <string name="reminder_description">Une notification chaque jour pour penser à réviser</string>
+    <string name="reminder_time">Heure du rappel</string>
+    <string name="reminder_time_value">%1$02d:%2$02d</string>
+
     <!-- Accueil -->
     <string name="home_today_reviews">RÉVISIONS DU JOUR</string>
     <plurals name="home_cards_due">
