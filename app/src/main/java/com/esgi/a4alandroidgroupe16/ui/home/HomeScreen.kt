@@ -1,12 +1,14 @@
 package com.esgi.a4alandroidgroupe16.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
@@ -26,11 +28,12 @@ internal fun HomeScreen(
     deckCount: Int,
     xp: Int,
     onStartReview: () -> Unit,
+    onOpenProgression: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TodayReviewsCard(dueCount, deckCount, onStartReview)
-        LevelWidget(levelFor(xp))
+        LevelWidget(levelFor(xp), onOpenProgression)
     }
 }
 
@@ -80,13 +83,15 @@ private fun TodayReviewsCard(dueCount: Int, deckCount: Int, onStartReview: () ->
 
 // Widget "Niveau Bronze  320 / 500 XP" avec sa barre de progression
 @Composable
-private fun LevelWidget(level: Level) {
+private fun LevelWidget(level: Level, onClick: () -> Unit) {
     val color = gradeColor(level.grade)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -128,7 +133,7 @@ internal fun gradeColor(grade: Grade): Color = when (grade) {
 private fun HomeScreenPreview() {
     AppTheme {
         Surface {
-            HomeScreen(dueCount = 24, deckCount = 3, xp = 320, onStartReview = {}, modifier = Modifier.padding(24.dp))
+            HomeScreen(dueCount = 24, deckCount = 3, xp = 320, onStartReview = {}, onOpenProgression = {}, modifier = Modifier.padding(24.dp))
         }
     }
 }
