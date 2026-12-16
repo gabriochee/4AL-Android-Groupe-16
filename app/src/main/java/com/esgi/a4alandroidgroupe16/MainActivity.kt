@@ -19,6 +19,8 @@ import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
 import com.esgi.a4alandroidgroupe16.ui.decks.DecksApp
 import com.esgi.a4alandroidgroupe16.ui.home.HomeScreen
 import com.esgi.a4alandroidgroupe16.ui.home.HomeViewModel
+import com.esgi.a4alandroidgroupe16.ui.progression.ProgressionScreen
+import com.esgi.a4alandroidgroupe16.ui.progression.ProgressionViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.DemoReviewScreen
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.DailyPhrasesDeck
@@ -41,6 +43,7 @@ class MainActivity : ComponentActivity() {
                 }
                 var showDemoReview by rememberSaveable(userId) { mutableStateOf(false) }
                 var showDeckLibrary by rememberSaveable(userId) { mutableStateOf(false) }
+                var showProgression by rememberSaveable(userId) { mutableStateOf(false) }
                 val deck = DailyPhrasesDeck
                 val preferences = remember { getSharedPreferences("deck_languages", MODE_PRIVATE) }
                 val deckKey = "$userId/${deck.id}"
@@ -84,6 +87,20 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
+                        userId != null && showProgression -> {
+                            val progressionViewModel: ProgressionViewModel = viewModel()
+                            // Recharge l'XP et la série à chaque ouverture de l'écran
+                            LaunchedEffect(userId) { progressionViewModel.load(userId) }
+                            BackHandler { showProgression = false }
+
+                            ProgressionScreen(
+                                xp = progressionViewModel.xp,
+                                streak = progressionViewModel.streak,
+                                onBack = { showProgression = false },
+                                modifier = Modifier.padding(24.dp)
+                            )
+                        }
+
                         userId != null -> {
                             val homeViewModel: HomeViewModel = viewModel()
                             // Recharge l'accueil à l'arrivée sur l'écran (donc aussi après une session)
@@ -105,7 +122,8 @@ class MainActivity : ComponentActivity() {
                                     onStartReview = {
                                         reviewViewModel.startSession(userId, variant)
                                         showDemoReview = true
-                                    }
+                                    },
+                                    onOpenProgression = { showProgression = true }
                                 )
 
                                 Text(stringResource(R.string.demo_deck_language))

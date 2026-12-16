@@ -1,12 +1,14 @@
 package com.esgi.a4alandroidgroupe16.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -22,11 +24,12 @@ internal fun HomeScreen(
     deckCount: Int,
     xp: Int,
     onStartReview: () -> Unit,
+    onOpenProgression: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TodayReviewsCard(dueCount, deckCount, onStartReview)
-        LevelWidget(levelFor(xp))
+        LevelWidget(levelFor(xp), onOpenProgression)
     }
 }
 
@@ -68,15 +71,18 @@ private fun TodayReviewsCard(dueCount: Int, deckCount: Int, onStartReview: () ->
     }
 }
 
-// Widget "Niveau Bronze  320 / 500 XP" avec sa barre de progression
+// Widget "Niveau Bronze  320 / 500 XP" avec sa barre de progression, il ouvre l'écran Progression
 @Composable
-private fun LevelWidget(level: Level) {
+private fun LevelWidget(level: Level, onClick: () -> Unit) {
     val color = gradeColor(level.grade)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFF3F3F3), RoundedCornerShape(16.dp))
+            // clip avant clickable pour que l'effet de clic suive les coins arrondis
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFFF3F3F3))
+            .clickable(onClick = onClick)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -115,5 +121,5 @@ internal fun gradeColor(grade: Grade): Color = when (grade) {
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
-    HomeScreen(dueCount = 24, deckCount = 3, xp = 320, onStartReview = {}, modifier = Modifier.padding(24.dp))
+    HomeScreen(dueCount = 24, deckCount = 3, xp = 320, onStartReview = {}, onOpenProgression = {}, modifier = Modifier.padding(24.dp))
 }
