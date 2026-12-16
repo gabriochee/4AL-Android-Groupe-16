@@ -36,6 +36,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.esgi.a4alandroidgroupe16.R
+import com.esgi.a4alandroidgroupe16.data.DeckLanguage
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
 import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
@@ -324,7 +325,7 @@ private fun DeckListItem(deck: DeckEntity, onClick: () -> Unit) {
                 )
             )
             if (deck.type == DeckType.LANGUAGE && !deck.targetLanguage.isNullOrBlank()) {
-                Text(stringResource(R.string.deck_target_language, deck.targetLanguage))
+                Text(stringResource(R.string.deck_target_language, languageLabel(deck.targetLanguage)))
             }
         }
     }
@@ -357,13 +358,10 @@ private fun DeckFormScreen(
             DeckTypeFilter(type == DeckType.LANGUAGE, R.string.deck_type_language) { type = DeckType.LANGUAGE }
         }
         if (type == DeckType.LANGUAGE) {
-            OutlinedTextField(
-                value = language,
-                onValueChange = { language = it },
-                label = { Text(stringResource(R.string.deck_target_language_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
+            Text(stringResource(R.string.deck_target_language_label))
+            LanguageDropdown(languageLabel(language), DeckLanguage.entries) { selected ->
+                language = selected.code
+            }
         }
         if (operationError) {
             Text(

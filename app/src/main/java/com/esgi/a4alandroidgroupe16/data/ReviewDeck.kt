@@ -1,13 +1,17 @@
 package com.esgi.a4alandroidgroupe16.data
 
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
+import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
+import com.esgi.a4alandroidgroupe16.data.local.DeckType
 
 internal data class ReviewCard(val id: Long, val front: String, val back: String)
 
 internal class ReviewDeck(
     val name: String,
     val cards: List<ReviewCard>,
-    val dueDates: Map<Long, Long?>
+    val dueDates: Map<Long, Long?>,
+    val targetLanguage: DeckLanguage?,
+    val backLanguage: DeckLanguage? = null
 ) {
     val newCount = cards.count { dueDates[it.id] == null }
 
@@ -23,7 +27,7 @@ internal class ReviewDeck(
     }
 }
 
-internal fun textReviewDeck(name: String, cards: List<CardWithMedia>): ReviewDeck {
+internal fun textReviewDeck(deck: DeckEntity, cards: List<CardWithMedia>): ReviewDeck {
     val textCards = mutableListOf<ReviewCard>()
     val dueDates = mutableMapOf<Long, Long?>()
 
@@ -36,5 +40,6 @@ internal fun textReviewDeck(name: String, cards: List<CardWithMedia>): ReviewDec
         }
 
     }
-    return ReviewDeck(name, textCards, dueDates)
+    val language = if (deck.type == DeckType.LANGUAGE) findDeckLanguage(deck.targetLanguage) else null
+    return ReviewDeck(deck.name, textCards, dueDates, language)
 }

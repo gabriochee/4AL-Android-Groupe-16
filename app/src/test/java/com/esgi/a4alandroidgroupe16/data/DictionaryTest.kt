@@ -83,6 +83,22 @@ class DictionaryTest {
     }
 
     @Test
+    fun sameWordHasSeparateDefinitionsInEachLanguage() = runBlocking {
+        val english = "noun\n1. Informal conversation."
+        val french = "noun\n1. Félin domestique."
+        var calls = 0
+        val repository = DictionaryRepository(dao) { language, _ ->
+            calls++
+            if (language == DeckLanguage.English) english else french
+        }
+
+        assertEquals(english, repository.lookup(DeckLanguage.English, "chat")?.definition)
+        assertEquals(french, repository.lookup(DeckLanguage.French, "chat")?.definition)
+        assertEquals(english, repository.lookup(DeckLanguage.English, "chat")?.definition)
+        assertEquals(2, calls)
+    }
+
+    @Test
     fun aMissingWordAndANetworkErrorCanBeRetried() = runBlocking {
         // API qui ne trouve pas la définition
         val missing = DictionaryRepository(dao) { _, _ -> null }
