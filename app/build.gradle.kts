@@ -4,6 +4,10 @@ plugins {
     id("com.google.devtools.ksp") version "2.3.12"
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 android {
     namespace = "com.esgi.a4alandroidgroupe16"
     compileSdk {
@@ -51,7 +55,9 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.1.0")
     implementation("androidx.compose.ui:ui-tooling-preview:1.5.0")
     implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.room:room-ktx:2.8.5")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.navigation:navigation-compose:2.9.5")
     ksp("androidx.room:room-compiler:2.8.5")
     testImplementation(libs.junit)
     testImplementation("org.json:json:20240303")

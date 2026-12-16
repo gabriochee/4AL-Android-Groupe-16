@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.a4alandroidgroupe16.ui.auth.AuthViewModel
 import com.esgi.a4alandroidgroupe16.ui.auth.LoginScreen
 import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
+import com.esgi.a4alandroidgroupe16.ui.decks.DecksApp
 import com.esgi.a4alandroidgroupe16.ui.home.HomeScreen
 import com.esgi.a4alandroidgroupe16.ui.home.HomeViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.DemoReviewScreen
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(false)
                 }
                 var showDemoReview by rememberSaveable(userId) { mutableStateOf(false) }
+                var showDeckLibrary by rememberSaveable(userId) { mutableStateOf(false) }
                 val deck = DailyPhrasesDeck
                 val preferences = remember { getSharedPreferences("deck_languages", MODE_PRIVATE) }
                 val deckKey = "$userId/${deck.id}"
@@ -57,6 +59,9 @@ class MainActivity : ComponentActivity() {
                         showRegister = false
                     }
                 }
+                BackHandler(enabled = userId != null && showDeckLibrary) {
+                    showDeckLibrary = false
+                }
 
                 Surface(
                     modifier = Modifier
@@ -70,6 +75,13 @@ class MainActivity : ComponentActivity() {
                                 if (!reviewViewModel.isSaving && !reviewViewModel.isLoading) showDemoReview = false
                             }
                             DemoReviewScreen(userId, variant, reviewViewModel, onFinish = { showDemoReview = false })
+                        }
+
+                        userId != null && showDeckLibrary -> {
+                            DecksApp(
+                                userId = userId,
+                                onClose = { showDeckLibrary = false },
+                            )
                         }
 
                         userId != null -> {
@@ -115,10 +127,16 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 }
+                                
+                                Button(onClick = { showDeckLibrary = true }) {
+                                    Text(stringResource(R.string.open_deck_library))
+                                }
+
                                 Button(
                                     onClick = {
                                         authViewModel.logout()
                                         showRegister = false
+                                        showDeckLibrary = false
                                     }
                                 ) {
                                     Text(stringResource(R.string.sign_out))
