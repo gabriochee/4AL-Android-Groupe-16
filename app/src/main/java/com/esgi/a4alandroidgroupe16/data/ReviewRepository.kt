@@ -2,6 +2,7 @@ package com.esgi.a4alandroidgroupe16.data
 
 import androidx.room.withTransaction
 import com.esgi.a4alandroidgroupe16.data.local.AppDatabase
+import com.esgi.a4alandroidgroupe16.data.local.ReviewCard
 import com.esgi.a4alandroidgroupe16.data.local.ReviewEntity
 import java.time.LocalDate
 import java.time.ZoneId
@@ -12,6 +13,11 @@ internal class ReviewRepository(private val db: AppDatabase) {
     private val dao = db.reviewDao()
     private val zone = ZoneId.systemDefault()
     private val scheduler = ReviewScheduler(zone)
+
+    suspend fun loadDailyReviews(userId: Long): List<ReviewCard> {
+        val cards = db.flashcardDao().getReviewCards(userId)
+        return ReviewDeck(cards).cardsToReview(System.currentTimeMillis())
+    }
 
     suspend fun loadDeck(userId: Long, deckId: Long): ReviewDeck? {
         val cardsDao = db.flashcardDao()
@@ -44,23 +50,6 @@ internal class ReviewRepository(private val db: AppDatabase) {
         return withContext(Dispatchers.Default) {
             groupReviewsByDay(reviews, zone)
         }
-    }
-
-    suspend fun dueDates(userId: Long, cardIds: List<Long>): Map<Long, Long?> {
-        // cle : id de carte    valeur : temps unix ou null
-        val dates = mutableMapOf<Long, Long?>()
-
-        for (id in cardIds) {
-            // Dernière révision de l'utilisateur
-            val review = latest(userId, id)
-
-            if (review != null) {
-                dates[id] = review.dueAt
-            } else {
-                dates[id] = null
-            }
-        }
-        return dates
     }
 
     private suspend fun latest(userId: Long, cardId: Long): ReviewEntity? {

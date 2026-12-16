@@ -87,3 +87,11 @@ data class CardWithMedia(
     @Relation(parentColumn = "id", entityColumn = "cardId")
     val media: List<CardMediaEntity>,
 )
+
+data class ReviewCard(
+    val cardId: Long,
+    val front: String,
+    val back: String,
+    val reviewDueAt: Long?,
+    @Embedded val deck: DeckEntity,
+)
