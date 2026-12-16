@@ -18,6 +18,7 @@ import com.esgi.a4alandroidgroupe16.ui.auth.AuthViewModel
 import com.esgi.a4alandroidgroupe16.ui.auth.LoginScreen
 import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
 import com.esgi.a4alandroidgroupe16.ui.decks.DecksApp
+import com.esgi.a4alandroidgroupe16.ui.decks.LanguageDropdown
 import com.esgi.a4alandroidgroupe16.ui.home.HomeScreen
 import com.esgi.a4alandroidgroupe16.ui.home.HomeViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewScreen
@@ -81,8 +82,7 @@ class MainActivity : ComponentActivity() {
                                 userId = userId,
                                 reviewViewModel = reviewViewModel,
                                 onStart = { reviewViewModel.startSession(userId, variant) },
-                                onFinish = { showDemoReview = false },
-                                demo = variant
+                                onFinish = { showDemoReview = false }
                             )
                         }
 
@@ -118,23 +118,12 @@ class MainActivity : ComponentActivity() {
                                 )
 
                                 Text(stringResource(R.string.demo_deck_language))
-                                var choosingLanguage by remember { mutableStateOf(false) }
-                                Box {
-                                    OutlinedButton(onClick = { choosingLanguage = true }) {
-                                        Text(stringResource(variant.target.label))
-                                    }
-                                    DropdownMenu(expanded = choosingLanguage, onDismissRequest = { choosingLanguage = false }) {
-                                        for (option in deck.variants) {
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(option.target.label)) },
-                                                onClick = {
-                                                    languageCode = option.target.code
-                                                    preferences.edit().putString(deckKey, option.target.code).apply()
-                                                    choosingLanguage = false
-                                                }
-                                            )
-                                        }
-                                    }
+                                LanguageDropdown(
+                                    selectedLabel = stringResource(variant.target.label),
+                                    languages = deck.variants.map { it.target }
+                                ) { language ->
+                                    languageCode = language.code
+                                    preferences.edit().putString(deckKey, language.code).apply()
                                 }
                                 
                                 Button(onClick = { showDeckLibrary = true }) {

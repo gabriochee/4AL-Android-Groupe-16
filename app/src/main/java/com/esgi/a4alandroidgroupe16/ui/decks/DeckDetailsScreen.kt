@@ -47,7 +47,7 @@ internal fun DeckDetailsScreen(
     onEditCard: (Long) -> Unit,
 ) {
     var confirmDelete by rememberSaveable(deck.id) { mutableStateOf(false) }
-    val reviewDeck = remember(deck.name, cards) { textReviewDeck(deck.name, cards) }
+    val reviewDeck = remember(deck, cards) { textReviewDeck(deck, cards) }
     val dueCards = reviewDeck.dueCount(System.currentTimeMillis())
 
     Column(
@@ -85,7 +85,7 @@ internal fun DeckDetailsScreen(
             if (deck.type == DeckType.LANGUAGE) {
                 item {
                     Text(
-                        stringResource(R.string.deck_target_language, deck.targetLanguage.orEmpty()),
+                        stringResource(R.string.deck_target_language, languageLabel(deck.targetLanguage.orEmpty())),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

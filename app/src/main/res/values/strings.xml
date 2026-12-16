@@ -64,7 +64,8 @@
     <string name="deck_target_language">Langue cible : %1$s</string>
     <string name="deck_name">Nom du deck</string>
     <string name="deck_type">Type de deck</string>
-    <string name="deck_target_language_label">Langue cible (ex. en, fr)</string>
+    <string name="deck_target_language_label">Langue cible</string>
+    <string name="choose_language">Choisir une langue</string>
     <string name="deck_operation_error">Impossible d’effectuer cette opération. Réessayez.</string>
     <string name="deck_delete">Supprimer le deck</string>
     <string name="deck_delete_confirm_title">Supprimer ce deck ?</string>

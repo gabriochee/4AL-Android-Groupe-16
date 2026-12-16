@@ -52,7 +52,11 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
             ReviewCard(it.id, app.getString(it.front), app.getString(it.back))
         }
         val dates = repository.dueDates(userId, cards.map { it.id })
-        return ReviewDeck(app.getString(R.string.demo_review_title), cards, dates)
+        return ReviewDeck(
+            app.getString(R.string.demo_review_title), cards, dates,
+            targetLanguage = demo.target,
+            backLanguage = demo.backLanguage
+        )
     }
 
     private fun prepareSession(userId: Long, deckId: Long?, demo: DemoDeckVariant?) {

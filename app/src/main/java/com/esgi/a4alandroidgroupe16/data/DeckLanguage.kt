@@ -15,3 +15,10 @@ internal enum class DeckLanguage(
     French("fr", R.string.language_french,
         "https://api.wiktapi.dev/v1/fr/word/{word}/definitions?lang=fr", ::readWiktApi)
 }
+
+internal fun findDeckLanguage(code: String?): DeckLanguage? {
+    for (language in DeckLanguage.entries) {
+        if (language.code.equals(code, ignoreCase = true)) return language
+    }
+    return null
+}

@@ -33,8 +33,7 @@ internal fun ReviewScreen(
     userId: Long,
     reviewViewModel: ReviewViewModel,
     onStart: () -> Unit,
-    onFinish: () -> Unit,
-    demo: DemoDeckVariant? = null
+    onFinish: () -> Unit
 ) {
     val deck = reviewViewModel.deck
     val error = reviewViewModel.loadErrorRes
@@ -102,6 +101,7 @@ internal fun ReviewScreen(
     }
 
     val showBack = reviewViewModel.showBack
+    val language = deck.targetLanguage
     var drag by remember(cardIndex) { mutableStateOf(Offset.Zero) }
     var dragging by remember(cardIndex) { mutableStateOf(false) }
     val card = sessionCards[cardIndex]
@@ -167,22 +167,26 @@ internal fun ReviewScreen(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                 ) {
-                    val side = if (demo == null) {
+                    val sideLanguage = if (showBack) deck.backLanguage else language
+                    val side = if (sideLanguage == null) {
                         stringResource(if (showBack) R.string.card_back_label else R.string.card_front_label)
-                    } else if (showBack) {
-                        stringResource(R.string.review_back, stringResource(demo.backLanguage.label))
                     } else {
-                        stringResource(R.string.review_front, stringResource(demo.target.label))
+                        val label = if (showBack) R.string.review_back else R.string.review_front
+                        stringResource(label, stringResource(sideLanguage.label))
                     }
                     Text(side, style = MaterialTheme.typography.labelLarge)
 
-                    if (demo != null && !showBack) {
+                    if (language != null && !showBack) {
                         val dictionary: DictionaryViewModel = viewModel()
                         val definition = dictionary.definition
                         if (definition != null) {
-                            DefinitionSheet(definition, onDismiss = dictionary::close, onRetry = { dictionary.open(demo.target, definition.word) })
+                            DefinitionSheet(
+                                definition,
+                                onDismiss = dictionary::close,
+                                onRetry = { dictionary.open(language, definition.word) }
+                            )
                         }
-                        DictionaryCardText(card.front) { word -> dictionary.open(demo.target, word) }
+                        DictionaryCardText(card.front) { word -> dictionary.open(language, word) }
                     } else {
                         Text(if (showBack) card.back else card.front, style = MaterialTheme.typography.headlineSmall)
                     }
@@ -194,7 +198,7 @@ internal fun ReviewScreen(
 
                 showBack -> R.string.review_swipe_hint
 
-                demo == null -> R.string.review_text_flip_hint
+                language == null -> R.string.review_text_flip_hint
 
                 else -> R.string.review_flip_hint
             }

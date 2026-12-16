@@ -17,7 +17,7 @@ internal class ReviewRepository(private val db: AppDatabase) {
         val cardsDao = db.flashcardDao()
         val deck = cardsDao.findDeck(deckId, userId) ?: return null
         val cards = cardsDao.getCards(deckId, userId)
-        return textReviewDeck(deck.name, cards)
+        return textReviewDeck(deck, cards)
     }
 
     // Date de début incluse et date de fin exclue.
