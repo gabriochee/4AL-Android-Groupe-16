@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.esgi.a4alandroidgroupe16.R
-import com.esgi.a4alandroidgroupe16.data.local.CardReviewState
+import com.esgi.a4alandroidgroupe16.data.textReviewDeck
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
 import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
@@ -44,11 +45,8 @@ internal fun DeckDetailsScreen(
     onEditCard: (Long) -> Unit,
 ) {
     var confirmDelete by rememberSaveable(deck.id) { mutableStateOf(false) }
-    val now = System.currentTimeMillis()
-    val newCards = cards.count { it.card.state == CardReviewState.NEW }
-    val dueCards = cards.count {
-        it.card.state != CardReviewState.NEW && (it.card.dueAt ?: 0L) <= now
-    }
+    val reviewDeck = remember(deck.name, cards) { textReviewDeck(deck.name, cards) }
+    val dueCards = reviewDeck.dueCount(System.currentTimeMillis())
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -96,9 +94,12 @@ internal fun DeckDetailsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SummaryTile(Modifier.weight(1f), cards.size, R.string.deck_card_total)
-                    SummaryTile(Modifier.weight(1f), newCards, R.string.deck_new_count)
+                    SummaryTile(Modifier.weight(1f), reviewDeck.newCount, R.string.deck_new_count)
                     SummaryTile(Modifier.weight(1f), dueCards, R.string.deck_due_count)
                 }
+            }
+            if (reviewDeck.cards.size < cards.size) {
+                item { Text(stringResource(R.string.review_text_only)) }
             }
             item {
                 Text(stringResource(R.string.deck_cards_heading), style = MaterialTheme.typography.titleLarge)
@@ -116,7 +117,7 @@ internal fun DeckDetailsScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Button(
-                enabled = cards.isNotEmpty(),
+                enabled = reviewDeck.cards.isNotEmpty() && !processing,
                 onClick = onReview,
                 modifier = Modifier.weight(1f),
             ) {

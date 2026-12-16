@@ -5,9 +5,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.a4alandroidgroupe16.R
@@ -29,20 +30,33 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-internal fun DemoReviewScreen(userId: Long, deck: DemoDeckVariant, reviewViewModel: ReviewViewModel, onFinish: () -> Unit) {
+internal fun ReviewScreen(
+    userId: Long,
+    reviewViewModel: ReviewViewModel,
+    onStart: () -> Unit,
+    onFinish: () -> Unit,
+    demo: DemoDeckVariant? = null
+) {
+    val deck = reviewViewModel.deck
+    val error = reviewViewModel.loadErrorRes
     val cardIndex = reviewViewModel.cardIndex
     val sessionCards = reviewViewModel.sessionCards
 
-    if (reviewViewModel.isLoading) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    LaunchedEffect(userId) {
+        if (deck == null && error == null) onStart()
+    }
+
+    if (error != null) {
+        Column(Modifier.padding(22.dp)) {
+            Text(stringResource(error))
+            Button(onClick = onStart) { Text(stringResource(R.string.retry_review)) }
+            TextButton(onClick = onFinish) { Text(stringResource(R.string.close_review)) }
+        }
         return
     }
 
-    if (reviewViewModel.loadFailed) {
-        Column(Modifier.padding(22.dp)) {
-            Text(stringResource(R.string.schedule_load_failed))
-            Button(onClick = { reviewViewModel.startSession(userId, deck) }) { Text(stringResource(R.string.retry_review)) }
-        }
+    if (deck == null || reviewViewModel.isLoading) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
 
@@ -51,26 +65,30 @@ internal fun DemoReviewScreen(userId: Long, deck: DemoDeckVariant, reviewViewMod
             Modifier.fillMaxSize().padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            LazyColumn(
+                Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                val summary = reviewViewModel.summary
-                if (summary != null) {
-                    SessionSummaryCard(summary)
-                } else {
-                    Text(stringResource(R.string.no_due_cards), style = MaterialTheme.typography.headlineSmall)
+                item {
+                    val summary = reviewViewModel.summary
+                    if (summary != null) {
+                        SessionSummaryCard(summary)
+                    } else {
+                        Text(stringResource(R.string.no_due_cards), style = MaterialTheme.typography.headlineSmall)
+                    }
                 }
 
-                Text(stringResource(R.string.next_reviews), style = MaterialTheme.typography.titleMedium)
+                if (deck.cards.isNotEmpty()) {
+                    item { Text(stringResource(R.string.next_reviews), style = MaterialTheme.typography.titleMedium) }
+                }
 
-                for (demoCard in deck.cards) {
-                    val dueAt = reviewViewModel.dueDates[demoCard.id]
+                items(deck.cards, key = { it.id }) { card ->
+                    val dueAt = reviewViewModel.dueDate(card.id)
 
                     if (dueAt != null) {
                         val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(dueAt))
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(stringResource(demoCard.front), style = MaterialTheme.typography.titleSmall)
+                            Text(card.front, style = MaterialTheme.typography.titleSmall)
                             Text(date, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -87,13 +105,7 @@ internal fun DemoReviewScreen(userId: Long, deck: DemoDeckVariant, reviewViewMod
     val showBack = reviewViewModel.showBack
     var drag by remember(cardIndex) { mutableStateOf(Offset.Zero) }
     var dragging by remember(cardIndex) { mutableStateOf(false) }
-    val card = deck.cards.first { it.id == sessionCards[cardIndex] }
-    val dictionary: DictionaryViewModel = viewModel()
-    val definition = dictionary.definition
-
-    if (definition != null) {
-        DefinitionSheet(definition, onDismiss = dictionary::close, onRetry = { dictionary.open(deck.target, definition.word) })
-    }
+    val card = sessionCards[cardIndex]
 
     // Sans clipToBounds, la carte se dessine au dessus de la barre des taches
     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
@@ -102,7 +114,9 @@ internal fun DemoReviewScreen(userId: Long, deck: DemoDeckVariant, reviewViewMod
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = stringResource(R.string.demo_review_title),
+                text = deck.name,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.headlineMedium
             )
 
@@ -131,7 +145,7 @@ internal fun DemoReviewScreen(userId: Long, deck: DemoDeckVariant, reviewViewMod
                         dragging = false
 
                         if (showBack && rating != null) {
-                            reviewViewModel.saveRating(userId, card.id, cardIndex, rating)
+                            reviewViewModel.saveRating(userId, cardIndex, rating)
                         }
                     }
                 )
@@ -154,16 +168,24 @@ internal fun DemoReviewScreen(userId: Long, deck: DemoDeckVariant, reviewViewMod
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                 ) {
-                    Text(
-                        text = if (showBack) stringResource(R.string.review_back, stringResource(deck.backLanguage.label))
-                            else stringResource(R.string.review_front, stringResource(deck.target.label)),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-
-                    if (showBack) {
-                        Text(stringResource(card.back), style = MaterialTheme.typography.headlineSmall)
+                    val side = if (demo == null) {
+                        stringResource(if (showBack) R.string.card_back_label else R.string.card_front_label)
+                    } else if (showBack) {
+                        stringResource(R.string.review_back, stringResource(demo.backLanguage.label))
                     } else {
-                        DictionaryCardText(stringResource(card.front)) { word -> dictionary.open(deck.target, word) }
+                        stringResource(R.string.review_front, stringResource(demo.target.label))
+                    }
+                    Text(side, style = MaterialTheme.typography.labelLarge)
+
+                    if (demo != null && !showBack) {
+                        val dictionary: DictionaryViewModel = viewModel()
+                        val definition = dictionary.definition
+                        if (definition != null) {
+                            DefinitionSheet(definition, onDismiss = dictionary::close, onRetry = { dictionary.open(demo.target, definition.word) })
+                        }
+                        DictionaryCardText(card.front) { word -> dictionary.open(demo.target, word) }
+                    } else {
+                        Text(if (showBack) card.back else card.front, style = MaterialTheme.typography.headlineSmall)
                     }
                 }
             }
@@ -172,6 +194,8 @@ internal fun DemoReviewScreen(userId: Long, deck: DemoDeckVariant, reviewViewMod
                 reviewViewModel.isSaving -> R.string.review_saving
 
                 showBack -> R.string.review_swipe_hint
+
+                demo == null -> R.string.review_text_flip_hint
 
                 else -> R.string.review_flip_hint
             }

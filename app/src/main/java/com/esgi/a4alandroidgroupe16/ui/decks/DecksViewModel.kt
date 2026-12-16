@@ -53,7 +53,7 @@ class DecksViewModel(application: Application) : AndroidViewModel(application) {
 
     fun observeDeck(deckId: Long, userId: Long) = combine<DeckEntity?, List<CardWithMedia>, DeckDetailsState>(
         dao.observeDeck(deckId, userId),
-        dao.observeCards(deckId),
+        dao.observeCards(deckId, userId),
     ) { deck, cards ->
         DeckDetailsState.Ready(deck, cards)
     }.catch {

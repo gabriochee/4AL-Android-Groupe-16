@@ -19,7 +19,7 @@ import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
 import com.esgi.a4alandroidgroupe16.ui.decks.DecksApp
 import com.esgi.a4alandroidgroupe16.ui.home.HomeScreen
 import com.esgi.a4alandroidgroupe16.ui.home.HomeViewModel
-import com.esgi.a4alandroidgroupe16.ui.review.DemoReviewScreen
+import com.esgi.a4alandroidgroupe16.ui.review.ReviewScreen
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.DailyPhrasesDeck
 
@@ -74,7 +74,13 @@ class MainActivity : ComponentActivity() {
                             BackHandler {
                                 if (!reviewViewModel.isSaving && !reviewViewModel.isLoading) showDemoReview = false
                             }
-                            DemoReviewScreen(userId, variant, reviewViewModel, onFinish = { showDemoReview = false })
+                            ReviewScreen(
+                                userId = userId,
+                                reviewViewModel = reviewViewModel,
+                                onStart = { reviewViewModel.startSession(userId, variant) },
+                                onFinish = { showDemoReview = false },
+                                demo = variant
+                            )
                         }
 
                         userId != null && showDeckLibrary -> {
