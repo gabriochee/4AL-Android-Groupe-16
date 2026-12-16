@@ -11,9 +11,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -82,9 +83,9 @@ fun DecksApp(
                     androidx.compose.foundation.layout.Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        DeckTypeFilter("all", selectedType, R.string.deck_filter_all) { selectedType = it }
-                        DeckTypeFilter("classic", selectedType, R.string.deck_type_classic) { selectedType = it }
-                        DeckTypeFilter("language", selectedType, R.string.deck_type_language) { selectedType = it }
+                        DeckTypeFilter(selectedType == "all", R.string.deck_filter_all) { selectedType = "all" }
+                        DeckTypeFilter(selectedType == "classic", R.string.deck_type_classic) { selectedType = "classic" }
+                        DeckTypeFilter(selectedType == "language", R.string.deck_type_language) { selectedType = "language" }
                     }
                     when (val value = state) {
                         DeckLibraryState.Loading -> CircularProgressIndicator()
@@ -294,17 +295,24 @@ private fun CardEditorRoute(
 }
 
 @Composable
-private fun DeckTypeFilter(value: String, selected: String, label: Int, onSelect: (String) -> Unit) {
+private fun DeckTypeFilter(selected: Boolean, label: Int, onSelect: () -> Unit) {
     FilterChip(
-        selected = value == selected,
-        onClick = { onSelect(value) },
+        selected = selected,
+        onClick = onSelect,
         label = { Text(stringResource(label)) },
+        border = null,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+        )
     )
 }
 
 @Composable
 private fun DeckListItem(deck: DeckEntity, onClick: () -> Unit) {
-    androidx.compose.material3.ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -345,16 +353,8 @@ private fun DeckFormScreen(
         )
         Text(stringResource(R.string.deck_type))
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = type == DeckType.CLASSIC,
-                onClick = { type = DeckType.CLASSIC },
-                label = { Text(stringResource(R.string.deck_type_classic)) },
-            )
-            FilterChip(
-                selected = type == DeckType.LANGUAGE,
-                onClick = { type = DeckType.LANGUAGE },
-                label = { Text(stringResource(R.string.deck_type_language)) },
-            )
+            DeckTypeFilter(type == DeckType.CLASSIC, R.string.deck_type_classic) { type = DeckType.CLASSIC }
+            DeckTypeFilter(type == DeckType.LANGUAGE, R.string.deck_type_language) { type = DeckType.LANGUAGE }
         }
         if (type == DeckType.LANGUAGE) {
             OutlinedTextField(

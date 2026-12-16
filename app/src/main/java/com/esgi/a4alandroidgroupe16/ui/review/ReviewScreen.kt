@@ -16,7 +16,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.colorResource
@@ -243,10 +242,10 @@ internal fun ReviewScreen(
                 Surface(
                     modifier = Modifier.align(rating.corner).padding(horizontal = 20.dp, vertical = 38.dp),
                     shape = RoundedCornerShape(18.dp),
-                    color = Color.White,
-                    contentColor = Color(0xFF171717),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     shadowElevation = if (active) 6.dp else 2.dp,
-                    border = BorderStroke(1.dp, if (active) Color.DarkGray else Color.LightGray)
+                    border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Text(stringResource(rating.label), Modifier.padding(horizontal = 15.dp, vertical = 7.dp),
                         fontWeight = FontWeight.Bold)

@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -220,8 +220,8 @@ private fun CardSideEditor(
             minLines = 3,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onPickImage) { Text(stringResource(R.string.card_add_image)) }
-            OutlinedButton(onClick = onPickAudio) { Text(stringResource(R.string.card_add_audio)) }
+            FilledTonalButton(onClick = onPickImage) { Text(stringResource(R.string.card_add_image)) }
+            FilledTonalButton(onClick = onPickAudio) { Text(stringResource(R.string.card_add_audio)) }
         }
         OutlinedTextField(
             value = link,
@@ -232,7 +232,7 @@ private fun CardSideEditor(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        OutlinedButton(onClick = onAddLink) { Text(stringResource(R.string.card_add_link)) }
+        FilledTonalButton(onClick = onAddLink) { Text(stringResource(R.string.card_add_link)) }
         sideMedia.forEach { item ->
             Row(
                 modifier = Modifier.fillMaxWidth(),

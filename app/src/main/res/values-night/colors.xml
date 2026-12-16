@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="grade_bronze">#FFAE7C</color>
+    <color name="grade_silver">#CED5DC</color>
+    <color name="grade_gold">#FFD260</color>
+</resources>
