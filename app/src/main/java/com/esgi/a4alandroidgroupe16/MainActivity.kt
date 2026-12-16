@@ -20,6 +20,8 @@ import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
 import com.esgi.a4alandroidgroupe16.ui.decks.DecksApp
 import com.esgi.a4alandroidgroupe16.ui.home.HomeScreen
 import com.esgi.a4alandroidgroupe16.ui.home.HomeViewModel
+import com.esgi.a4alandroidgroupe16.ui.progression.ProgressionScreen
+import com.esgi.a4alandroidgroupe16.ui.progression.ProgressionViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewScreen
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
 import com.esgi.a4alandroidgroupe16.ui.theme.AppTheme
@@ -42,6 +44,7 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(false)
                 }
                 var showDailyReview by rememberSaveable(userId) { mutableStateOf(false) }
+                var showProgression by rememberSaveable(userId) { mutableStateOf(false) }
                 var showDeckLibrary by rememberSaveable(userId) { mutableStateOf(false) }
 
                 // QUand l'utilisateur veut revenir en arrière, sans ça, ça lui fait quitter l'app
@@ -84,6 +87,19 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
+                        userId != null && showProgression -> {
+                            val progressionViewModel: ProgressionViewModel = viewModel(key = "progression-$userId")
+                            LaunchedEffect(userId) { progressionViewModel.load(userId) }
+                            BackHandler { showProgression = false }
+
+                            ProgressionScreen(
+                                xp = progressionViewModel.xp,
+                                streak = progressionViewModel.streak,
+                                onBack = { showProgression = false },
+                                modifier = Modifier.padding(24.dp)
+                            )
+                        }
+
                         userId != null -> {
                             val homeViewModel: HomeViewModel = viewModel(key = "home-$userId")
                             LaunchedEffect(userId) {
@@ -105,6 +121,7 @@ class MainActivity : ComponentActivity() {
                                         dueCount = homeViewModel.dueCount,
                                         deckCount = homeViewModel.deckCount,
                                         xp = homeViewModel.xp,
+                                        onOpenProgression = { showProgression = true },
                                         onStartReview = {
                                             reviewViewModel.startSession(userId)
                                             showDailyReview = true
