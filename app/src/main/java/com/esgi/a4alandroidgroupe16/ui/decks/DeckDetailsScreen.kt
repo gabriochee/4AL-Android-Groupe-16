@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,8 +46,10 @@ internal fun DeckDetailsScreen(
     onAddCard: () -> Unit,
     onReview: () -> Unit,
     onEditCard: (Long) -> Unit,
+    onDeleteCard: (Long) -> Unit,
 ) {
     var confirmDelete by rememberSaveable(deck.id) { mutableStateOf(false) }
+    var cardIdToDelete by rememberSaveable(deck.id) { mutableStateOf<Long?>(null) }
     val reviewDeck = remember(deck, cards) { textReviewDeck(deck, cards) }
     val dueCards = reviewDeck.dueCount(System.currentTimeMillis())
 
@@ -110,7 +113,23 @@ internal fun DeckDetailsScreen(
                 item { Text(stringResource(R.string.deck_no_cards)) }
             } else {
                 items(cards, key = { it.card.id }) { card ->
-                    CardPreview(card, onClick = { onEditCard(card.card.id) })
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CardPreview(
+                            card = card,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onEditCard(card.card.id) },
+                        )
+                        TextButton(
+                            enabled = !processing,
+                            onClick = { cardIdToDelete = card.card.id },
+                        ) {
+                            Text(stringResource(R.string.card_delete))
+                        }
+                    }
                 }
             }
         }
@@ -176,6 +195,41 @@ internal fun DeckDetailsScreen(
             },
         )
     }
+
+    val selectedCard = cards.firstOrNull { it.card.id == cardIdToDelete }
+    if (selectedCard != null) {
+        AlertDialog(
+            onDismissRequest = { if (!processing) cardIdToDelete = null },
+            title = { Text(stringResource(R.string.card_delete_confirm_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.card_delete_confirm_message))
+                    if (operationError) {
+                        Text(
+                            stringResource(R.string.card_delete_error),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !processing,
+                    onClick = { onDeleteCard(selectedCard.card.id) },
+                ) {
+                    Text(stringResource(R.string.card_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !processing,
+                    onClick = { cardIdToDelete = null },
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -195,8 +249,12 @@ private fun SummaryTile(modifier: Modifier, value: Int, label: Int) {
 }
 
 @Composable
-private fun CardPreview(card: CardWithMedia, onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+private fun CardPreview(
+    card: CardWithMedia,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    OutlinedCard(onClick = onClick, modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

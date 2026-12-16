@@ -68,8 +68,30 @@ interface FlashcardDao {
     @Query(CARDS_WITH_DUE_DATE + " AND cards.id = :cardId")
     fun observeCard(cardId: Long, userId: Long): Flow<CardWithMedia?>
 
+    @Query(
+        """
+        SELECT card_media.uri FROM card_media
+        INNER JOIN cards ON cards.id = card_media.cardId
+        INNER JOIN decks ON decks.id = cards.deckId
+        WHERE cards.id = :cardId AND decks.userId = :userId
+        """
+    )
+    suspend fun mediaUrisForCard(cardId: Long, userId: Long): List<String>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM card_media WHERE uri = :uri)")
+    suspend fun isMediaUriReferenced(uri: String): Boolean
+
     @Insert
     suspend fun insertCard(card: CardEntity): Long
+
+    @Query(
+        """
+        DELETE FROM cards
+        WHERE id = :cardId
+        AND deckId IN (SELECT id FROM decks WHERE userId = :userId)
+        """
+    )
+    suspend fun deleteCardForUser(cardId: Long, userId: Long): Int
 
     @Update
     suspend fun updateCard(card: CardEntity)

@@ -1,6 +1,10 @@
 package com.esgi.a4alandroidgroupe16.ui.decks
 
 import android.app.Application
+import android.content.Intent
+import android.database.sqlite.SQLiteException
+import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
@@ -116,6 +120,29 @@ class DecksViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun deleteCard(cardId: Long, userId: Long, onDeleted: () -> Unit) {
+        if (_processing.value) return
+        _processing.value = true
+        _operationError.value = false
+        viewModelScope.launch {
+            try {
+                val mediaUris = database.withTransaction {
+                    val uris = dao.mediaUrisForCard(cardId, userId)
+                    check(dao.deleteCardForUser(cardId, userId) == 1)
+                    uris
+                }
+                releaseUnusedMediaPermissions(mediaUris)
+                onDeleted()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                _operationError.value = true
+            } finally {
+                _processing.value = false
+            }
+        }
+    }
+
     fun saveCard(
         userId: Long,
         existingCard: CardEntity?,
@@ -168,5 +195,30 @@ class DecksViewModel(application: Application) : AndroidViewModel(application) {
                 _processing.value = false
             }
         }
+    }
+
+    private suspend fun releaseUnusedMediaPermissions(uris: List<String>) {
+        for (uri in uris.distinct()) {
+            val isReferenced = try {
+                dao.isMediaUriReferenced(uri)
+            } catch (exception: SQLiteException) {
+                Log.e(TAG, "Could not check whether a media URI is still in use", exception)
+                continue
+            }
+            if (isReferenced || Uri.parse(uri).scheme != "content") continue
+
+            try {
+                getApplication<Application>().contentResolver.releasePersistableUriPermission(
+                    Uri.parse(uri),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (exception: SecurityException) {
+                Log.w(TAG, "Could not release a deleted card's media permission", exception)
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "DecksViewModel"
     }
 }

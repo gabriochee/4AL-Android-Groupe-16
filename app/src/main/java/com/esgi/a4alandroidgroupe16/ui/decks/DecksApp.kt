@@ -202,6 +202,9 @@ fun DecksApp(
                                 onEditCard = { cardId ->
                                     nav.navigate("deck/$deckId/card/$cardId")
                                 },
+                                onDeleteCard = { cardId ->
+                                    model.deleteCard(cardId, userId) {}
+                                },
                             )
                         }
                     }

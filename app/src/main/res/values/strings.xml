@@ -93,6 +93,10 @@
     <string name="card_save_error">Impossible d’enregistrer la carte. Réessayez.</string>
     <string name="card_content_required">Ajoutez du texte ou un média sur le recto ou le verso.</string>
     <string name="card_missing">Cette carte n’existe plus ou n’appartient pas à ce deck.</string>
+    <string name="card_delete">Supprimer</string>
+    <string name="card_delete_confirm_title">Supprimer cette flashcard ?</string>
+    <string name="card_delete_confirm_message">Cette flashcard sera supprimée définitivement.</string>
+    <string name="card_delete_error">Impossible de supprimer cette flashcard. Réessayez.</string>
     <string name="save">Enregistrer</string>
     <string name="back">Retour</string>
     <string name="cancel">Annuler</string>
