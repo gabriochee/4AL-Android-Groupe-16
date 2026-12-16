@@ -132,6 +132,9 @@
         <item quantity="one">%1$d jour d’affilée</item>
         <item quantity="other">%1$d jours d’affilée</item>
     </plurals>
+    <string name="progression_badge_days">%1$d jours</string>
+    <string name="progression_badge_unlocked">Débloqué</string>
+    <string name="progression_badge_locked">À débloquer</string>
     <string name="progression_xp_rules_title">Gagner de l’XP</string>
     <string name="progression_xp_rule_card">+1 XP par carte révisée</string>
     <string name="progression_xp_rule_bonus">+2 XP si la réponse est évaluée Good ou Easy</string>

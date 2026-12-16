@@ -4,8 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,11 +26,21 @@ import com.esgi.a4alandroidgroupe16.ui.home.levelFor
 
 // Écran "Niveaux et défis" : sans état, il affiche ce qu'on lui donne
 @Composable
-internal fun ProgressionScreen(xp: Int, streak: Int, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ProgressionScreen(
+    xp: Int,
+    streak: Int,
+    longestStreak: Int,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     // On réutilise le même calcul de niveau que l'accueil
     val level = levelFor(xp)
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    // L'écran défile pour que tout reste accessible sur un petit téléphone
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
             Text(stringResource(R.string.progression_back))
         }
@@ -47,6 +59,12 @@ internal fun ProgressionScreen(xp: Int, streak: Int, onBack: () -> Unit, modifie
             fontWeight = FontWeight.Bold
         )
         StreakCard(streak)
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (badge in Badge.entries) {
+                BadgeBox(badge, badge.isUnlocked(longestStreak), Modifier.weight(1f))
+            }
+        }
 
         XpRulesCard()
     }
@@ -138,6 +156,32 @@ private fun StreakCard(streak: Int) {
     }
 }
 
+// Un badge : étoile dorée s'il est débloqué, grise sinon
+@Composable
+private fun BadgeBox(badge: Badge, unlocked: Boolean, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .background(Color(0xFFF3F3F3), RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "★",
+            color = if (unlocked) gradeColor(Grade.Or) else Color(0xFFBDBDBD),
+            style = MaterialTheme.typography.headlineMedium
+        )
+        Text(
+            text = stringResource(R.string.progression_badge_days, badge.days),
+            style = MaterialTheme.typography.labelLarge
+        )
+        // L'état est aussi écrit, pour ne pas dépendre seulement de la couleur
+        Text(
+            text = stringResource(if (unlocked) R.string.progression_badge_unlocked else R.string.progression_badge_locked),
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
 // Carte qui rappelle les règles pour gagner de l'XP
 @Composable
 private fun XpRulesCard() {
@@ -158,5 +202,5 @@ private fun XpRulesCard() {
 @Preview(showBackground = true)
 @Composable
 private fun ProgressionScreenPreview() {
-    ProgressionScreen(xp = 320, streak = 4, onBack = {}, modifier = Modifier.padding(24.dp))
+    ProgressionScreen(xp = 320, streak = 4, longestStreak = 8, onBack = {}, modifier = Modifier.padding(24.dp))
 }

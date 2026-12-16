@@ -24,6 +24,10 @@ class ProgressionViewModel(application: Application) : AndroidViewModel(applicat
     var streak by mutableStateOf(0)
         private set
 
+    // Plus longue série jamais faite, pour savoir quels badges sont débloqués
+    var longestStreak by mutableStateOf(0)
+        private set
+
     fun load(userId: Long) {
         viewModelScope.launch {
             try {
@@ -31,6 +35,7 @@ class ProgressionViewModel(application: Application) : AndroidViewModel(applicat
                 val reviewsByDay = reviewRepository.getReviewsByDay(userId)
                 xp = reviewsByDay.values.flatten().sumOf { xpForRating(it.rating) }
                 streak = currentStreak(reviewsByDay.keys, LocalDate.now())
+                longestStreak = longestStreak(reviewsByDay.keys)
             } catch (exception: CancellationException) {
                 // L'annulation de la coroutine doit être relancée, ce n'est pas une erreur
                 throw exception

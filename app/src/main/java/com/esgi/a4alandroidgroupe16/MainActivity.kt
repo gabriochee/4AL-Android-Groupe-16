@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
                             ProgressionScreen(
                                 xp = progressionViewModel.xp,
                                 streak = progressionViewModel.streak,
+                                longestStreak = progressionViewModel.longestStreak,
                                 onBack = { showProgression = false },
                                 modifier = Modifier.padding(24.dp)
                             )
