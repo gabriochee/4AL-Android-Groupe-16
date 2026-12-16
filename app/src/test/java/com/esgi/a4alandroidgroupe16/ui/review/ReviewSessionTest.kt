@@ -20,6 +20,7 @@ class ReviewSessionTest {
         assertEquals("daily", summary?.sessionId)
         assertEquals(2, summary?.reviewedCards)
         assertEquals(durationSeconds, summary?.durationSeconds)
+        assertEquals(4, summary?.xp)
         assertEquals(1, summary?.ratingCounts?.get(ReviewRating.Again))
         assertEquals(0, summary?.ratingCounts?.get(ReviewRating.Hard))
         assertEquals(0, summary?.ratingCounts?.get(ReviewRating.Good))
@@ -30,12 +31,13 @@ class ReviewSessionTest {
     fun retryingTheSamePositionDoesNotCountAnotherCard() {
         val session = ReviewSession("daily", 2, start)
         session.recordSavedRating(0, "Good", start + second)
-        val retry = session.recordSavedRating(0, "Easy", start + 2 * second)
+        val retry = session.recordSavedRating(0, "Again", start + 2 * second)
         assertNull(retry)
 
         val summary = session.recordSavedRating(1, "Good", start + 3 * second)
         assertEquals(2, summary?.reviewedCards)
         assertEquals(2, summary?.ratingCounts?.get(ReviewRating.Good))
+        assertEquals(6, summary?.xp)
     }
 
     @Test
@@ -48,6 +50,7 @@ class ReviewSessionTest {
         val summary = session.recordSavedRating(0, "Hard", nextStart + 2 * second)
 
         assertEquals(1, summary?.reviewedCards)
+        assertEquals(1, summary?.xp)
         assertEquals(2L, summary?.durationSeconds)
         assertEquals(1, summary?.ratingCounts?.get(ReviewRating.Hard))
         assertEquals(0, summary?.ratingCounts?.get(ReviewRating.Easy))

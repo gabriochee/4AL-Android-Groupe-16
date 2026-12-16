@@ -2,11 +2,8 @@ package com.esgi.a4alandroidgroupe16.ui.review
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,8 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.a4alandroidgroupe16.R
 import com.esgi.a4alandroidgroupe16.data.dictionaryLanguage
-import java.text.DateFormat
-import java.util.Date
+import com.esgi.a4alandroidgroupe16.ui.summary.SessionSummaryScreen
 
 @Composable
 internal fun ReviewScreen(
@@ -60,45 +56,14 @@ internal fun ReviewScreen(
     }
 
     if (cardIndex >= sessionCards.size) {
-        Column(
-            Modifier.fillMaxSize().padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            LazyColumn(
-                Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                item {
-                    val summary = reviewViewModel.summary
-                    if (summary != null) {
-                        SessionSummaryCard(summary)
-                    } else {
-                        Text(stringResource(R.string.no_due_cards), style = MaterialTheme.typography.headlineSmall)
-                    }
-                }
-
-                if (upcomingCards.isNotEmpty()) {
-                    item { Text(stringResource(R.string.next_reviews), style = MaterialTheme.typography.titleMedium) }
-                }
-
-                items(upcomingCards, key = { it.cardId }) { card ->
-                    val dueAt = reviewViewModel.dueDate(card)
-
-                    if (dueAt != null) {
-                        val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(dueAt))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(card.deck.name, style = MaterialTheme.typography.labelSmall)
-                            Text(card.front, style = MaterialTheme.typography.titleSmall)
-                            Text(date, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-
-            Button(onClick = onFinish, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.close_review))
-            }
-        }
+        SessionSummaryScreen(
+            summary = reviewViewModel.summary,
+            isDailyReview = reviewViewModel.isDailyReview,
+            upcomingCards = upcomingCards,
+            dueDate = reviewViewModel::dueDate,
+            onFinish = onFinish,
+            modifier = Modifier.padding(22.dp)
+        )
         return
     }
 
@@ -255,50 +220,6 @@ internal fun ReviewScreen(
                 ) {
                     Text(stringResource(rating.label), Modifier.padding(horizontal = 15.dp, vertical = 7.dp),
                         fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SessionSummaryCard(summary: ReviewSessionSummary) {
-    val minutes = summary.durationSeconds / 60
-    val seconds = summary.durationSeconds % 60
-    val total = summary.reviewedCards
-    val reviewedCardsLabel = if (total == 1) R.string.reviewed_card else R.string.reviewed_cards
-
-    Text(stringResource(R.string.session_complete), style = MaterialTheme.typography.headlineSmall)
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(
-                stringResource(reviewedCardsLabel, total),
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Text(stringResource(R.string.review_duration, minutes, seconds))
-            HorizontalDivider()
-
-            for (rating in ReviewRating.entries) {
-                val count = summary.ratingCounts[rating] ?: 0
-
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(rating.label), Modifier.weight(1f))
-
-                    Box(
-                        Modifier.weight(2f).height(8.dp)
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
-                    ) {
-                        // Barre de progression
-                        Box(
-                            Modifier.fillMaxHeight().fillMaxWidth(count.toFloat() / total)
-                                .background(colorResource(rating.haloColor), RoundedCornerShape(4.dp))
-                        )
-                    }
-                    Text(count.toString(), fontWeight = FontWeight.Bold)
                 }
             }
         }

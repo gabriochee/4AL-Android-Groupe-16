@@ -1,9 +1,12 @@
 package com.esgi.a4alandroidgroupe16.ui.review
 
+import com.esgi.a4alandroidgroupe16.ui.home.xpForRating
+
 internal data class ReviewSessionSummary(
     val sessionId: String,
     val reviewedCards: Int,
     val durationSeconds: Long,
+    val xp: Int,
     val ratingCounts: Map<ReviewRating, Int>
 )
 
@@ -22,15 +25,19 @@ internal class ReviewSession(
         if (savedRatings.size < cardCount) return null
 
         val counts = mutableMapOf<ReviewRating, Int>()
+        var xp = 0
 
         for (difficulty in ReviewRating.entries) {
-            counts[difficulty] = savedRatings.values.count { it == difficulty.name }
+            val count = savedRatings.values.count { it == difficulty.name }
+            counts[difficulty] = count
+            xp += count * xpForRating(difficulty.name)
         }
 
         return ReviewSessionSummary(
             sessionId = id,
             reviewedCards = savedRatings.size,
             durationSeconds = (answeredAtMillis - startedAt) / 1000,
+            xp = xp,
             ratingCounts = counts
         )
     }
