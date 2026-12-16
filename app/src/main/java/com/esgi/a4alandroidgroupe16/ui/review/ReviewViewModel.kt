@@ -9,10 +9,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.esgi.a4alandroidgroupe16.R
 import com.esgi.a4alandroidgroupe16.data.ReviewAnswer
-import com.esgi.a4alandroidgroupe16.data.ReviewCard
-import com.esgi.a4alandroidgroupe16.data.ReviewDeck
 import com.esgi.a4alandroidgroupe16.data.ReviewRepository
 import com.esgi.a4alandroidgroupe16.data.local.AppDatabase
+import com.esgi.a4alandroidgroupe16.data.local.ReviewCard
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -28,7 +27,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     var isSaving by mutableStateOf(false)
     var saveFailed by mutableStateOf(false)
 
-    internal var deck by mutableStateOf<ReviewDeck?>(null)
+    internal var upcomingCards by mutableStateOf<List<ReviewCard>?>(null)
         private set
     internal var sessionCards by mutableStateOf(emptyList<ReviewCard>())
         private set
@@ -38,31 +37,10 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     var loadErrorRes by mutableStateOf<Int?>(null)
         private set
 
-    internal fun startSession(userId: Long, deckId: Long) {
-        prepareSession(userId, deckId, demo = null)
-    }
-
-    internal fun startSession(userId: Long, demo: DemoDeckVariant) {
-        prepareSession(userId, deckId = null, demo = demo)
-    }
-
-    private suspend fun loadDemoDeck(userId: Long, demo: DemoDeckVariant): ReviewDeck {
-        val app = getApplication<Application>()
-        val cards = demo.cards.map {
-            ReviewCard(it.id, app.getString(it.front), app.getString(it.back))
-        }
-        val dates = repository.dueDates(userId, cards.map { it.id })
-        return ReviewDeck(
-            app.getString(R.string.demo_review_title), cards, dates,
-            targetLanguage = demo.target,
-            backLanguage = demo.backLanguage
-        )
-    }
-
-    private fun prepareSession(userId: Long, deckId: Long?, demo: DemoDeckVariant?) {
+    internal fun startSession(userId: Long, deckId: Long? = null) {
         if (isLoading || isSaving) return
         session = null
-        deck = null
+        upcomingCards = null
         summary = null
         cardIndex = 0
         showBack = false
@@ -74,16 +52,17 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
 
         viewModelScope.launch {
             try {
-                val loadedDeck = when {
-                    deckId != null -> repository.loadDeck(userId, deckId)
-                    demo != null -> loadDemoDeck(userId, demo)
-                    else -> null
-                }
-                if (loadedDeck == null) {
-                    loadErrorRes = R.string.deck_missing
+                if (deckId == null) {
+                    sessionCards = repository.loadDailyReviews(userId)
+                    upcomingCards = sessionCards
                 } else {
-                    deck = loadedDeck
-                    sessionCards = loadedDeck.cardsToReview(System.currentTimeMillis())
+                    val deck = repository.loadDeck(userId, deckId)
+                    if (deck == null) {
+                        loadErrorRes = R.string.deck_missing
+                    } else {
+                        sessionCards = deck.cardsToReview(System.currentTimeMillis())
+                        upcomingCards = deck.cards
+                    }
                 }
 
                 if (sessionCards.isNotEmpty()) {
@@ -104,8 +83,8 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    internal fun dueDate(cardId: Long): Long? {
-        return savedDates[cardId] ?: deck?.dueDates?.get(cardId)
+    internal fun dueDate(card: ReviewCard): Long? {
+        return savedDates[card.cardId] ?: card.reviewDueAt
     }
 
     fun flipCard() {
@@ -115,7 +94,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
     internal fun saveRating(userId: Long, position: Int, rating: ReviewRating) {
         val currentSession = session ?: return
         if (isSaving || !showBack || position != cardIndex || position !in sessionCards.indices) return
-        val cardId = sessionCards[position].id
+        val cardId = sessionCards[position].cardId
 
         val answeredAtMillis = SystemClock.elapsedRealtime()
         val review = ReviewAnswer(

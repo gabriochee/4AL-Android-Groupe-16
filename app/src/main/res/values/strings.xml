@@ -17,13 +17,10 @@
     <string name="email_required">Vous devez saisir un email.</string>
     <string name="password_required">Vous devez saisir un mot de passe.</string>
     <string name="unexpected_error">Une erreur est survenue. Réessayez.</string>
-    <string name="demo_review_title">Expressions du quotidien</string>
-    <string name="demo_deck_language">Langue à réviser - Expressions du quotidien</string>
     <string name="language_english">Anglais</string>
     <string name="language_french">Français</string>
     <string name="review_progress">Carte %1$d sur %2$d</string>
     <string name="review_front">Recto - %1$s</string>
-    <string name="review_back">Verso - %1$s</string>
     <string name="review_flip_hint">Touchez un mot souligné pour voir ses définitions, ou touchez la carte pour la retourner.</string>
     <string name="dictionary_loading">Recherche des définitions...</string>
     <string name="dictionary_not_found">Aucune définition trouvée pour ce mot dans cette langue.</string>
@@ -35,10 +32,6 @@
     <string name="rating_hard">Hard</string>
     <string name="rating_good">Good</string>
     <string name="rating_easy">Easy</string>
-    <string name="demo_first_front">I look forward to it.</string>
-    <string name="demo_first_back">J\'ai hâte.</string>
-    <string name="demo_second_front">Could you give me a hand ?</string>
-    <string name="demo_second_back">Tu peux me donner un coup de main ?</string>
     <string name="schedule_load_failed">Impossible de charger les échéances.</string>
     <string name="retry_review">Réessayer</string>
     <string name="no_due_cards">Aucune carte à revoir pour le moment</string>

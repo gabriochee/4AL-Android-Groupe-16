@@ -18,12 +18,10 @@ import com.esgi.a4alandroidgroupe16.ui.auth.AuthViewModel
 import com.esgi.a4alandroidgroupe16.ui.auth.LoginScreen
 import com.esgi.a4alandroidgroupe16.ui.auth.RegisterScreen
 import com.esgi.a4alandroidgroupe16.ui.decks.DecksApp
-import com.esgi.a4alandroidgroupe16.ui.decks.LanguageDropdown
 import com.esgi.a4alandroidgroupe16.ui.home.HomeScreen
 import com.esgi.a4alandroidgroupe16.ui.home.HomeViewModel
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewScreen
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewViewModel
-import com.esgi.a4alandroidgroupe16.ui.review.DailyPhrasesDeck
 import com.esgi.a4alandroidgroupe16.ui.theme.AppTheme
 
 class MainActivity : ComponentActivity() {
@@ -43,15 +41,8 @@ class MainActivity : ComponentActivity() {
                 var showRegister by rememberSaveable {
                     mutableStateOf(false)
                 }
-                var showDemoReview by rememberSaveable(userId) { mutableStateOf(false) }
+                var showDailyReview by rememberSaveable(userId) { mutableStateOf(false) }
                 var showDeckLibrary by rememberSaveable(userId) { mutableStateOf(false) }
-                val deck = DailyPhrasesDeck
-                val preferences = remember { getSharedPreferences("deck_languages", MODE_PRIVATE) }
-                val deckKey = "$userId/${deck.id}"
-                var languageCode by remember(deckKey) {
-                    mutableStateOf(preferences.getString(deckKey, deck.variants.first().target.code))
-                }
-                val variant = deck.variants.find { it.target.code == languageCode } ?: deck.variants.first()
 
                 // QUand l'utilisateur veut revenir en arrière, sans ça, ça lui fait quitter l'app
                 // au lieu de revenir proprement sur l'écran précédent
@@ -74,15 +65,15 @@ class MainActivity : ComponentActivity() {
                         .safeDrawingPadding()
                 ) {
                     when {
-                        userId != null && showDemoReview -> {
+                        userId != null && showDailyReview -> {
                             BackHandler {
-                                if (!reviewViewModel.isSaving && !reviewViewModel.isLoading) showDemoReview = false
+                                if (!reviewViewModel.isSaving && !reviewViewModel.isLoading) showDailyReview = false
                             }
                             ReviewScreen(
                                 userId = userId,
                                 reviewViewModel = reviewViewModel,
-                                onStart = { reviewViewModel.startSession(userId, variant) },
-                                onFinish = { showDemoReview = false }
+                                onStart = { reviewViewModel.startSession(userId) },
+                                onFinish = { showDailyReview = false }
                             )
                         }
 
@@ -94,11 +85,9 @@ class MainActivity : ComponentActivity() {
                         }
 
                         userId != null -> {
-                            val homeViewModel: HomeViewModel = viewModel()
-                            // Recharge l'accueil à l'arrivée sur l'écran (donc aussi après une session)
-                            // et quand on change la langue du deck de démo
-                            LaunchedEffect(userId, variant) {
-                                homeViewModel.load(userId, variant.cards.map { it.id })
+                            val homeViewModel: HomeViewModel = viewModel(key = "home-$userId")
+                            LaunchedEffect(userId) {
+                                homeViewModel.load(userId)
                             }
 
                             Column(
@@ -106,24 +95,21 @@ class MainActivity : ComponentActivity() {
                                 verticalArrangement =
                                     Arrangement.spacedBy(16.dp)
                             ) {
-                                HomeScreen(
-                                    dueCount = homeViewModel.dueCount,
-                                    // Un seul deck de démo tant que la bibliothèque n'existe pas
-                                    deckCount = 1,
-                                    xp = homeViewModel.xp,
-                                    onStartReview = {
-                                        reviewViewModel.startSession(userId, variant)
-                                        showDemoReview = true
+                                if (homeViewModel.loadFailed) {
+                                    Text(stringResource(R.string.deck_load_error))
+                                    TextButton(onClick = { homeViewModel.load(userId) }) {
+                                        Text(stringResource(R.string.retry_review))
                                     }
-                                )
-
-                                Text(stringResource(R.string.demo_deck_language))
-                                LanguageDropdown(
-                                    selectedLabel = stringResource(variant.target.label),
-                                    languages = deck.variants.map { it.target }
-                                ) { language ->
-                                    languageCode = language.code
-                                    preferences.edit().putString(deckKey, language.code).apply()
+                                } else {
+                                    HomeScreen(
+                                        dueCount = homeViewModel.dueCount,
+                                        deckCount = homeViewModel.deckCount,
+                                        xp = homeViewModel.xp,
+                                        onStartReview = {
+                                            reviewViewModel.startSession(userId)
+                                            showDailyReview = true
+                                        }
+                                    )
                                 }
                                 
                                 Button(onClick = { showDeckLibrary = true }) {

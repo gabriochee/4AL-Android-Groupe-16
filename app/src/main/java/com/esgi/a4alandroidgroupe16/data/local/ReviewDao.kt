@@ -15,7 +15,8 @@ interface ReviewDao {
 
     @Query("""
         SELECT * FROM reviews
-        WHERE userId = :userId AND reviewedAt >= :startMillis AND reviewedAt < :endMillis
+        WHERE userId = :userId AND cardId > 0
+        AND reviewedAt >= :startMillis AND reviewedAt < :endMillis
         ORDER BY reviewedAt, rowid
     """)
     suspend fun getReviews(userId: Long, startMillis: Long, endMillis: Long): List<ReviewEntity>
@@ -27,6 +28,6 @@ interface ReviewDao {
     suspend fun historyForCard(userId: Long, cardId: Long): List<ReviewEntity>
 
     // Toutes les notes données par l'utilisateur, pour calculer son XP
-    @Query("SELECT rating FROM reviews WHERE userId = :userId")
+    @Query("SELECT rating FROM reviews WHERE userId = :userId AND cardId > 0")
     suspend fun ratingsForUser(userId: Long): List<String>
 }

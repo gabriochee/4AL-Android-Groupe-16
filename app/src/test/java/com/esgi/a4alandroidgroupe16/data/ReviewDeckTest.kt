@@ -4,6 +4,7 @@ import com.esgi.a4alandroidgroupe16.data.local.CardEntity
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
 import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
+import com.esgi.a4alandroidgroupe16.data.local.ReviewCard
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewRating
 import org.junit.Assert.*
 import org.junit.Test
@@ -19,8 +20,8 @@ class ReviewDeckTest {
         val english = classic.copy(type = DeckType.LANGUAGE, targetLanguage = "en")
         val french = english.copy(targetLanguage = "fr")
 
-        assertEquals(DeckLanguage.English, textReviewDeck(english, listOf(first)).targetLanguage)
-        assertEquals(DeckLanguage.French, textReviewDeck(french, listOf(first)).targetLanguage)
+        assertEquals(DeckLanguage.English, dictionaryLanguage(english))
+        assertEquals(DeckLanguage.French, dictionaryLanguage(french))
     }
 
     @Test
@@ -31,7 +32,7 @@ class ReviewDeckTest {
 
         for (deck in decks) {
             val review = textReviewDeck(deck, listOf(first))
-            assertNull(review.targetLanguage)
+            assertNull(dictionaryLanguage(review.cards.first().deck))
             assertEquals(1, review.cardsToReview(now).size)
         }
     }
@@ -44,8 +45,8 @@ class ReviewDeckTest {
 
         assertEquals(1, deck.newCount)
         assertEquals(1, deck.dueCount(now))
-        assertEquals(listOf(1L, 2L), deck.cardsToReview(now).map { it.id })
-        assertEquals(ReviewCard(card.id, card.frontText, card.backText), deck.cards.first())
+        assertEquals(listOf(1L, 2L), deck.cardsToReview(now).map { it.cardId })
+        assertEquals(ReviewCard(card.id, card.frontText, card.backText, null, classic), deck.cards.first())
     }
 
     @Test
@@ -60,7 +61,40 @@ class ReviewDeckTest {
         assertEquals(0, deck.newCount)
         assertEquals(0, deck.dueCount(now))
         assertTrue(deck.cardsToReview(now).isEmpty())
-        assertEquals(card.id, deck.cardsToReview(saved.dueAt).single().id)
+        assertEquals(card.id, deck.cardsToReview(saved.dueAt).single().cardId)
+    }
+
+    @Test
+    fun dailySessionCountsOnlyDecksWithNewOrDueTextCards() {
+        val english = classic.copy(id = 3, type = DeckType.LANGUAGE, targetLanguage = "en")
+        val french = english.copy(id = 4, targetLanguage = "fr")
+        val later = classic.copy(id = 5)
+        val incomplete = classic.copy(id = 6)
+        val reviews = ReviewDeck(listOf(
+            ReviewCard(1, "Japon", "Tokyo", null, classic),
+            ReviewCard(2, "Italie", "Rome", now, classic),
+            ReviewCard(3, "chat", "conversation", now, english),
+            ReviewCard(4, "chat", "cat", null, french),
+            ReviewCard(5, "Portugal", "Lisbonne", now + 1, later),
+            ReviewCard(6, "Espagne", " ", null, incomplete)
+        ))
+
+        val cards = reviews.cardsToReview(now)
+        assertEquals(listOf(1L, 2L, 3L, 4L), cards.map { it.cardId })
+        assertEquals(3, countDecks(cards))
+        assertNull(dictionaryLanguage(cards[0].deck))
+        assertEquals(DeckLanguage.English, dictionaryLanguage(cards[2].deck))
+        assertEquals(DeckLanguage.French, dictionaryLanguage(cards[3].deck))
+    }
+
+    @Test
+    fun dailyCountersReturnToZeroAfterTheLastReview() {
+        val saved = ReviewCard(1, "Japon", "Tokyo", now + 1, classic)
+        val cards = ReviewDeck(listOf(saved)).cardsToReview(now)
+
+        assertTrue(cards.isEmpty())
+        assertEquals(0, countDecks(cards))
+        assertEquals(0, countDecks(emptyList()))
     }
 
     @Test

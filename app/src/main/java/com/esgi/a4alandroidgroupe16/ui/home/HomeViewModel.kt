@@ -7,30 +7,37 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.esgi.a4alandroidgroupe16.data.ReviewRepository
-import com.esgi.a4alandroidgroupe16.data.isDue
+import com.esgi.a4alandroidgroupe16.data.countDecks
 import com.esgi.a4alandroidgroupe16.data.local.AppDatabase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getInstance(application)
     private val reviewRepository = ReviewRepository(db)
+    private var loadJob: Job? = null
 
     // Nombre de cartes à revoir aujourd'hui
     var dueCount by mutableStateOf(0)
+        private set
+    var deckCount by mutableStateOf(0)
+        private set
+    var loadFailed by mutableStateOf(false)
         private set
 
     // XP total gagné par l'utilisateur
     var xp by mutableStateOf(0)
         private set
 
-    fun load(userId: Long, cardIds: List<Long>) {
-        viewModelScope.launch {
+    fun load(userId: Long) {
+        loadJob?.cancel()
+        loadFailed = false
+        loadJob = viewModelScope.launch {
             try {
-                // Une carte est à revoir si elle n'a jamais été révisée ou si sa date FSRS est passée
-                val now = System.currentTimeMillis()
-                val dueDates = reviewRepository.dueDates(userId, cardIds)
-                dueCount = cardIds.count { isDue(dueDates[it], now) }
+                val cards = reviewRepository.loadDailyReviews(userId)
+                dueCount = cards.size
+                deckCount = countDecks(cards)
 
                 // L'XP est recalculé depuis l'historique des révisions :
                 // chaque révision n'est enregistrée qu'une fois, donc elle ne rapporte qu'une fois
@@ -40,7 +47,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 // L'annulation de la coroutine doit être relancée, ce n'est pas une erreur
                 throw exception
             } catch (exception: Exception) {
-                // Si la base ne répond pas, on garde les dernières valeurs au lieu de faire planter l'app
+                loadFailed = true
             }
         }
     }

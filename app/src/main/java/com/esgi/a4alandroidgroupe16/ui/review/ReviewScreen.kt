@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.a4alandroidgroupe16.R
+import com.esgi.a4alandroidgroupe16.data.dictionaryLanguage
 import java.text.DateFormat
 import java.util.Date
 
@@ -35,13 +36,13 @@ internal fun ReviewScreen(
     onStart: () -> Unit,
     onFinish: () -> Unit
 ) {
-    val deck = reviewViewModel.deck
+    val upcomingCards = reviewViewModel.upcomingCards
     val error = reviewViewModel.loadErrorRes
     val cardIndex = reviewViewModel.cardIndex
     val sessionCards = reviewViewModel.sessionCards
 
     LaunchedEffect(userId) {
-        if (deck == null && error == null) onStart()
+        if (upcomingCards == null && error == null) onStart()
     }
 
     if (error != null) {
@@ -53,7 +54,7 @@ internal fun ReviewScreen(
         return
     }
 
-    if (deck == null || reviewViewModel.isLoading) {
+    if (upcomingCards == null || reviewViewModel.isLoading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
@@ -76,16 +77,17 @@ internal fun ReviewScreen(
                     }
                 }
 
-                if (deck.cards.isNotEmpty()) {
+                if (upcomingCards.isNotEmpty()) {
                     item { Text(stringResource(R.string.next_reviews), style = MaterialTheme.typography.titleMedium) }
                 }
 
-                items(deck.cards, key = { it.id }) { card ->
-                    val dueAt = reviewViewModel.dueDate(card.id)
+                items(upcomingCards, key = { it.cardId }) { card ->
+                    val dueAt = reviewViewModel.dueDate(card)
 
                     if (dueAt != null) {
                         val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(dueAt))
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(card.deck.name, style = MaterialTheme.typography.labelSmall)
                             Text(card.front, style = MaterialTheme.typography.titleSmall)
                             Text(date, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -101,10 +103,10 @@ internal fun ReviewScreen(
     }
 
     val showBack = reviewViewModel.showBack
-    val language = deck.targetLanguage
     var drag by remember(cardIndex) { mutableStateOf(Offset.Zero) }
     var dragging by remember(cardIndex) { mutableStateOf(false) }
     val card = sessionCards[cardIndex]
+    val language = dictionaryLanguage(card.deck)
 
     // Sans clipToBounds, la carte se dessine au dessus de la barre des taches
     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
@@ -113,7 +115,7 @@ internal fun ReviewScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = deck.name,
+                text = card.deck.name,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.headlineMedium
@@ -167,12 +169,12 @@ internal fun ReviewScreen(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                 ) {
-                    val sideLanguage = if (showBack) deck.backLanguage else language
-                    val side = if (sideLanguage == null) {
-                        stringResource(if (showBack) R.string.card_back_label else R.string.card_front_label)
+                    val side = if (showBack) {
+                        stringResource(R.string.card_back_label)
+                    } else if (language != null) {
+                        stringResource(R.string.review_front, stringResource(language.label))
                     } else {
-                        val label = if (showBack) R.string.review_back else R.string.review_front
-                        stringResource(label, stringResource(sideLanguage.label))
+                        stringResource(R.string.card_front_label)
                     }
                     Text(side, style = MaterialTheme.typography.labelLarge)
 

@@ -8,8 +8,8 @@ class ReviewSessionTest {
     private val start = 10 * second
 
     @Test
-    fun summaryIsReadyOnlyAfterBothDemoCardsAreSaved() {
-        val session = ReviewSession("demo", 2, start)
+    fun summaryIsReadyOnlyAfterBothCardsAreSaved() {
+        val session = ReviewSession("daily", 2, start)
         val first = session.recordSavedRating(0, "Again", start + 5 * second)
         assertNull(first)
 
@@ -17,7 +17,7 @@ class ReviewSessionTest {
         val end = start + durationSeconds * second
         val summary = session.recordSavedRating(1, "Easy", end)
 
-        assertEquals("demo", summary?.sessionId)
+        assertEquals("daily", summary?.sessionId)
         assertEquals(2, summary?.reviewedCards)
         assertEquals(durationSeconds, summary?.durationSeconds)
         assertEquals(1, summary?.ratingCounts?.get(ReviewRating.Again))
@@ -28,7 +28,7 @@ class ReviewSessionTest {
 
     @Test
     fun retryingTheSamePositionDoesNotCountAnotherCard() {
-        val session = ReviewSession("demo", 2, start)
+        val session = ReviewSession("daily", 2, start)
         session.recordSavedRating(0, "Good", start + second)
         val retry = session.recordSavedRating(0, "Easy", start + 2 * second)
         assertNull(retry)
