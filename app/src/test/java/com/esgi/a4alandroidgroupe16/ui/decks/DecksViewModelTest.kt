@@ -145,7 +145,7 @@ class DecksViewModelTest {
         withTimeout(5_000) { deleted.await() }
 
         assertNull(database.flashcardDao().findDeck(deckId, userId))
-        assertTrue(database.flashcardDao().observeCards(deckId).first().isEmpty())
+        assertTrue(database.flashcardDao().observeCards(deckId, userId).first().isEmpty())
     }
 
     @Test
@@ -166,7 +166,7 @@ class DecksViewModelTest {
         )
         withTimeout(5_000) { created.await() }
 
-        val initial = database.flashcardDao().observeCards(deckId).first().single()
+        val initial = database.flashcardDao().observeCards(deckId, userId).first().single()
         assertEquals("Recto", initial.card.frontText)
         assertEquals("Verso", initial.card.backText)
         assertEquals(firstMedia.uri, initial.media.single().uri)
@@ -185,7 +185,7 @@ class DecksViewModelTest {
         )
         withTimeout(5_000) { updated.await() }
 
-        val saved = database.flashcardDao().observeCards(deckId).first().single()
+        val saved = database.flashcardDao().observeCards(deckId, userId).first().single()
         assertEquals("Updated front", saved.card.frontText)
         assertEquals("Updated back", saved.card.backText)
         assertEquals(secondMedia.uri, saved.media.single().uri)
@@ -209,7 +209,7 @@ class DecksViewModelTest {
         )
 
         withTimeout(5_000) { viewModel.operationError.first { it } }
-        assertTrue(database.flashcardDao().observeCards(deckId).first().isEmpty())
+        assertTrue(database.flashcardDao().observeCards(deckId, otherUserId).first().isEmpty())
         assertFalse(viewModel.processing.value)
     }
 
@@ -228,7 +228,7 @@ class DecksViewModelTest {
         viewModel.deleteCard(cardId, userId) { deleted.complete(Unit) }
         withTimeout(5_000) { deleted.await() }
 
-        assertTrue(database.flashcardDao().observeCards(deckId).first().isEmpty())
+        assertTrue(database.flashcardDao().observeCards(deckId, userId).first().isEmpty())
         assertFalse(viewModel.operationError.value)
         assertFalse(viewModel.processing.value)
     }
@@ -245,7 +245,7 @@ class DecksViewModelTest {
         viewModel.deleteCard(cardId, otherUserId) {}
 
         withTimeout(5_000) { viewModel.operationError.first { it } }
-        assertEquals(cardId, database.flashcardDao().observeCards(deckId).first().single().card.id)
+        assertEquals(cardId, database.flashcardDao().observeCards(deckId, ownerId).first().single().card.id)
         assertFalse(viewModel.processing.value)
     }
 
