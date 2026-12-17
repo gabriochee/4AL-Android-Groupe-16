@@ -68,7 +68,7 @@
     <string name="deck_cards_heading">Flashcards</string>
     <string name="deck_no_cards">Aucune carte pour le moment.</string>
     <string name="start_review">Réviser</string>
-    <string name="review_text_only">Seules les cartes avec du texte au recto et au verso sont incluses dans les révisions.</string>
+    <string name="review_missing_side">Une carte doit avoir du texte ou un média sur chacune de ses faces pour être révisée.</string>
     <string name="review_text_flip_hint">Touchez la carte pour la retourner.</string>
     <string name="card_new">Créer une carte</string>
     <string name="card_front_label">Recto</string>
@@ -88,10 +88,15 @@
     <string name="card_media_image">Image</string>
     <string name="card_media_audio">Audio</string>
     <string name="card_media_link">Lien</string>
+    <string name="card_media_unavailable">Média indisponible.</string>
+    <string name="card_audio_loading">Chargement de l’audio…</string>
+    <string name="card_audio_play">Lire l’audio</string>
+    <string name="card_audio_pause">Mettre l’audio en pause</string>
+    <string name="card_open_link">Ouvrir le lien</string>
     <string name="card_invalid_link">Saisissez un lien web valide commençant par http:// ou https://.</string>
     <string name="card_media_access_error">Impossible d’accéder à ce fichier. Choisissez-le à nouveau.</string>
     <string name="card_save_error">Impossible d’enregistrer la carte. Réessayez.</string>
-    <string name="card_content_required">Ajoutez du texte ou un média sur le recto ou le verso.</string>
+    <string name="card_content_required">Ajoutez du texte ou un média sur chacune des faces.</string>
     <string name="card_missing">Cette carte n’existe plus ou n’appartient pas à ce deck.</string>
     <string name="card_delete">Supprimer</string>
     <string name="card_delete_confirm_title">Supprimer cette flashcard ?</string>

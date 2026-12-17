@@ -1,9 +1,12 @@
 package com.esgi.a4alandroidgroupe16.data
 
 import com.esgi.a4alandroidgroupe16.data.local.CardEntity
+import com.esgi.a4alandroidgroupe16.data.local.CardMediaEntity
+import com.esgi.a4alandroidgroupe16.data.local.CardSide
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
 import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
+import com.esgi.a4alandroidgroupe16.data.local.MediaType
 import com.esgi.a4alandroidgroupe16.data.local.ReviewCard
 import com.esgi.a4alandroidgroupe16.ui.review.ReviewRating
 import org.junit.Assert.*
@@ -65,23 +68,27 @@ class ReviewDeckTest {
     }
 
     @Test
-    fun dailySessionCountsOnlyDecksWithNewOrDueTextCards() {
+    fun dailySessionCountsCardsWithTextOrMediaOnBothSides() {
         val english = classic.copy(id = 3, type = DeckType.LANGUAGE, targetLanguage = "en")
         val french = english.copy(id = 4, targetLanguage = "fr")
         val later = classic.copy(id = 5)
         val incomplete = classic.copy(id = 6)
+        val mediaFront = CardMediaEntity(10, 7, CardSide.FRONT, MediaType.IMAGE, "file:///front.jpg")
+        val mediaBack = CardMediaEntity(11, 7, CardSide.BACK, MediaType.AUDIO, "file:///back.mp3")
         val reviews = ReviewDeck(listOf(
             ReviewCard(1, "Japon", "Tokyo", null, classic),
             ReviewCard(2, "Italie", "Rome", now, classic),
             ReviewCard(3, "chat", "conversation", now, english),
             ReviewCard(4, "chat", "cat", null, french),
             ReviewCard(5, "Portugal", "Lisbonne", now + 1, later),
-            ReviewCard(6, "Espagne", " ", null, incomplete)
+            ReviewCard(6, "Espagne", " ", null, incomplete),
+            ReviewCard(7, "", "", now, classic, listOf(mediaFront, mediaBack)),
         ))
 
         val cards = reviews.cardsToReview(now)
-        assertEquals(listOf(1L, 2L, 3L, 4L), cards.map { it.cardId })
+        assertEquals(listOf(1L, 2L, 3L, 4L, 7L), cards.map { it.cardId })
         assertEquals(3, countDecks(cards))
+        assertEquals(listOf(mediaFront, mediaBack), cards.last().media)
         assertNull(dictionaryLanguage(cards[0].deck))
         assertEquals(DeckLanguage.English, dictionaryLanguage(cards[2].deck))
         assertEquals(DeckLanguage.French, dictionaryLanguage(cards[3].deck))
@@ -98,7 +105,7 @@ class ReviewDeckTest {
     }
 
     @Test
-    fun incompleteCardsAreSkippedUntilBothSidesHaveText() {
+    fun incompleteCardsWithoutMediaOnTheMissingSideAreSkipped() {
         val missingFront = first.copy(card = card.copy(frontText = " "))
         val missingBack = first.copy(card = card.copy(id = 2, backText = ""))
         val deck = textReviewDeck(classic, listOf(missingFront, missingBack))

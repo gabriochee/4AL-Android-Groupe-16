@@ -41,7 +41,7 @@ Chaque carte évaluée rapporte 1 XP, avec 2 XP supplémentaires pour **Good** o
 - **Room** pour conserver les comptes, les decks, les cartes et les évaluations. Le couple identifiant de session et position de la carte empêche d’enregistrer deux fois le même passage.
 - **FSRS** via `fsrskt` pour recalculer la stabilité et la difficulté après une évaluation et déterminer la prochaine révision.
 - **Dictionnaire** via Free Dictionary API pour l’anglais et WiktApi pour le français. Les recherches sont asynchrones. Le cache Room distingue les mots par langue et permet de relire une définition déjà chargée sans réseau. En cas d’erreur réseau, une nouvelle tentative est proposée.
-- **Bibliothèque** avec decks classiques ou linguistiques. L’éditeur permet d’associer des images, du son et des liens. Les révisions actuelles nécessitent du texte sur les deux faces de la carte.
+- **Bibliothèque** avec decks classiques ou linguistiques. L’éditeur permet d’associer des images, du son et des liens sur les deux faces. Les médias choisis sont copiés dans le stockage privé de l’application et affichés dans les aperçus et les révisions ; chaque face doit contenir du texte ou un média.
 
 ## Compilation et tests unitaires
 

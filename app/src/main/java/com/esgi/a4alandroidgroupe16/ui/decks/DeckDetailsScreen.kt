@@ -26,13 +26,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.esgi.a4alandroidgroupe16.R
 import com.esgi.a4alandroidgroupe16.data.textReviewDeck
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
+import com.esgi.a4alandroidgroupe16.data.local.CardSide
 import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
+import com.esgi.a4alandroidgroupe16.ui.cards.CardFaceContent
 
 @Composable
 internal fun DeckDetailsScreen(
@@ -104,7 +105,7 @@ internal fun DeckDetailsScreen(
                 }
             }
             if (reviewDeck.cards.size < cards.size) {
-                item { Text(stringResource(R.string.review_text_only)) }
+                item { Text(stringResource(R.string.review_missing_side)) }
             }
             item {
                 Text(stringResource(R.string.deck_cards_heading), style = MaterialTheme.typography.titleLarge)
@@ -260,22 +261,17 @@ private fun CardPreview(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(stringResource(R.string.card_front_label), style = MaterialTheme.typography.labelLarge)
-            Text(
-                card.card.frontText.ifBlank { stringResource(R.string.card_untitled) },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            CardFaceContent(
+                text = card.card.frontText.ifBlank { stringResource(R.string.card_untitled) },
+                media = card.media.filter { it.side == CardSide.FRONT },
+                textStyle = MaterialTheme.typography.bodyLarge,
             )
             Text(stringResource(R.string.card_back_label), style = MaterialTheme.typography.labelLarge)
-            Text(
-                card.card.backText.ifBlank { stringResource(R.string.card_empty_side) },
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            CardFaceContent(
+                text = card.card.backText.ifBlank { stringResource(R.string.card_empty_side) },
+                media = card.media.filter { it.side == CardSide.BACK },
+                textStyle = MaterialTheme.typography.bodyMedium,
             )
-            if (card.media.isNotEmpty()) {
-                Text(stringResource(R.string.card_media_count, card.media.size))
-            }
         }
     }
 }

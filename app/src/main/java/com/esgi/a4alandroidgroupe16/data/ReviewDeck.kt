@@ -1,6 +1,7 @@
 package com.esgi.a4alandroidgroupe16.data
 
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
+import com.esgi.a4alandroidgroupe16.data.local.CardSide
 import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
 import com.esgi.a4alandroidgroupe16.data.local.ReviewCard
@@ -11,7 +12,10 @@ internal fun dictionaryLanguage(deck: DeckEntity): DeckLanguage? {
 }
 
 internal class ReviewDeck(allCards: List<ReviewCard>) {
-    val cards = allCards.filter { it.front.isNotBlank() && it.back.isNotBlank() }
+    val cards = allCards.filter { card ->
+        (card.front.isNotBlank() || card.media.any { it.side == CardSide.FRONT }) &&
+            (card.back.isNotBlank() || card.media.any { it.side == CardSide.BACK })
+    }
     val newCount = cards.count { it.reviewDueAt == null }
 
     fun dueCount(now: Long): Int {
@@ -30,7 +34,16 @@ internal fun textReviewDeck(deck: DeckEntity, cards: List<CardWithMedia>): Revie
     val textCards = mutableListOf<ReviewCard>()
     for (item in cards) {
         val card = item.card
-        textCards.add(ReviewCard(card.id, card.frontText, card.backText, item.reviewDueAt, deck))
+        textCards.add(
+            ReviewCard(
+                cardId = card.id,
+                front = card.frontText,
+                back = card.backText,
+                reviewDueAt = item.reviewDueAt,
+                deck = deck,
+                media = item.media,
+            )
+        )
     }
     return ReviewDeck(textCards)
 }

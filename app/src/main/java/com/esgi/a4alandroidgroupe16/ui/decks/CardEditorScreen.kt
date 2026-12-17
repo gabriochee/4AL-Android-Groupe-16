@@ -78,7 +78,9 @@ internal fun CardEditorScreen(
         }
     }
 
-    val hasContent = frontText.isNotBlank() || backText.isNotBlank() || mediaItems.isNotEmpty()
+    val frontHasContent = frontText.isNotBlank() || mediaItems.any { it.side == CardSide.FRONT }
+    val backHasContent = backText.isNotBlank() || mediaItems.any { it.side == CardSide.BACK }
+    val hasContent = frontHasContent && backHasContent
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

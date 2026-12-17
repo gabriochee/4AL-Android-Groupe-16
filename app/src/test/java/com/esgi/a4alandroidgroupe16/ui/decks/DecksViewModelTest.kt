@@ -1,6 +1,7 @@
 package com.esgi.a4alandroidgroupe16.ui.decks
 
 import android.app.Application
+import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.esgi.a4alandroidgroupe16.data.local.AppDatabase
@@ -11,6 +12,7 @@ import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
 import com.esgi.a4alandroidgroupe16.data.local.MediaType
 import com.esgi.a4alandroidgroupe16.data.local.UserEntity
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,6 +77,26 @@ class DecksViewModelTest {
         assertEquals(deckId, details.deck?.id)
         assertEquals(cardId, details.cards.single().card.id)
         assertEquals(cardId, editor.card?.card?.id)
+    }
+
+    @Test
+    fun dailyReviewQueryIncludesCardMedia() = runBlocking {
+        val userId = insertUser("review-media@example.test")
+        val deckId = insertDeck(userId)
+        val cardId = database.flashcardDao().insertCard(
+            CardEntity(deckId = deckId, frontText = "front", backText = "back")
+        )
+        val frontMedia = media("file:///front.jpg", side = CardSide.FRONT)
+            .copy(cardId = cardId, type = MediaType.IMAGE)
+        val backMedia = media("file:///back.mp3", side = CardSide.BACK)
+            .copy(cardId = cardId, type = MediaType.AUDIO)
+        database.flashcardDao().insertMedia(frontMedia)
+        database.flashcardDao().insertMedia(backMedia)
+
+        val reviewCard = database.flashcardDao().getReviewCards(userId).single()
+
+        assertEquals(cardId, reviewCard.cardId)
+        assertEquals(setOf(frontMedia.copy(id = 1), backMedia.copy(id = 2)), reviewCard.media.toSet())
     }
 
     @Test
@@ -146,6 +168,60 @@ class DecksViewModelTest {
 
         assertNull(database.flashcardDao().findDeck(deckId, userId))
         assertTrue(database.flashcardDao().observeCards(deckId, userId).first().isEmpty())
+    }
+
+    @Test
+    fun deleteDeckRemovesItsStoredMediaFiles() = runBlocking {
+        val userId = insertUser("delete-deck-media@example.test")
+        val deckId = insertDeck(userId)
+        val cardId = database.flashcardDao().insertCard(CardEntity(deckId = deckId))
+        val mediaFile = File(application.filesDir, "card-media/delete-deck-${System.nanoTime()}.jpg")
+            .apply {
+                parentFile?.mkdirs()
+                writeText("image")
+            }
+        database.flashcardDao().insertMedia(
+            media(Uri.fromFile(mediaFile).toString()).copy(
+                cardId = cardId,
+                type = MediaType.IMAGE,
+            )
+        )
+        val deleted = CompletableDeferred<Unit>()
+
+        viewModel.deleteDeck(deckId, userId) { deleted.complete(Unit) }
+        withTimeout(5_000) { deleted.await() }
+
+        assertFalse(mediaFile.exists())
+    }
+
+    @Test
+    fun deletingOneCardKeepsMediaStillUsedByAnotherCard() = runBlocking {
+        val userId = insertUser("shared-media@example.test")
+        val deckId = insertDeck(userId)
+        val firstCardId = database.flashcardDao().insertCard(CardEntity(deckId = deckId))
+        val secondCardId = database.flashcardDao().insertCard(CardEntity(deckId = deckId))
+        val mediaFile = File(application.filesDir, "card-media/shared-${System.nanoTime()}.jpg")
+            .apply {
+                parentFile?.mkdirs()
+                writeText("image")
+            }
+        val sharedMediaUri = Uri.fromFile(mediaFile).toString()
+        listOf(firstCardId, secondCardId).forEach { cardId ->
+            database.flashcardDao().insertMedia(
+                media(sharedMediaUri).copy(cardId = cardId, type = MediaType.IMAGE)
+            )
+        }
+
+        val firstDeleted = CompletableDeferred<Unit>()
+        viewModel.deleteCard(firstCardId, userId) { firstDeleted.complete(Unit) }
+        withTimeout(5_000) { firstDeleted.await() }
+        withTimeout(5_000) { viewModel.processing.first { !it } }
+
+        assertTrue(mediaFile.exists())
+        val secondDeleted = CompletableDeferred<Unit>()
+        viewModel.deleteCard(secondCardId, userId) { secondDeleted.complete(Unit) }
+        withTimeout(5_000) { secondDeleted.await() }
+        assertFalse(mediaFile.exists())
     }
 
     @Test
