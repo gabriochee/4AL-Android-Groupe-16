@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.a4alandroidgroupe16.R
 import com.esgi.a4alandroidgroupe16.data.dictionaryLanguage
+import com.esgi.a4alandroidgroupe16.data.local.CardSide
+import com.esgi.a4alandroidgroupe16.ui.cards.CardFaceContent
 import com.esgi.a4alandroidgroupe16.ui.summary.SessionSummaryScreen
 
 @Composable
@@ -143,6 +145,8 @@ internal fun ReviewScreen(
                     }
                     Text(side, style = MaterialTheme.typography.labelLarge)
 
+                    val cardSide = if (showBack) CardSide.BACK else CardSide.FRONT
+                    val mediaForSide = card.media.filter { it.side == cardSide }
                     if (language != null && !showBack) {
                         val dictionary: DictionaryViewModel = viewModel()
                         val definition = dictionary.definition
@@ -153,9 +157,20 @@ internal fun ReviewScreen(
                                 onRetry = { dictionary.open(language, definition.word) }
                             )
                         }
-                        DictionaryCardText(card.front) { word -> dictionary.open(language, word) }
+                        CardFaceContent(
+                            text = card.front,
+                            media = mediaForSide,
+                            textStyle = MaterialTheme.typography.headlineSmall,
+                            textContent = { text ->
+                                DictionaryCardText(text) { word -> dictionary.open(language, word) }
+                            },
+                        )
                     } else {
-                        Text(if (showBack) card.back else card.front, style = MaterialTheme.typography.headlineSmall)
+                        CardFaceContent(
+                            text = if (showBack) card.back else card.front,
+                            media = mediaForSide,
+                            textStyle = MaterialTheme.typography.headlineSmall,
+                        )
                     }
                 }
             }

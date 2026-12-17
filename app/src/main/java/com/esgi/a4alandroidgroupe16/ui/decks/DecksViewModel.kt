@@ -1,16 +1,25 @@
 package com.esgi.a4alandroidgroupe16.ui.decks
 
 import android.app.Application
+import android.content.Intent
+import android.database.sqlite.SQLiteException
+import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.esgi.a4alandroidgroupe16.data.local.AppDatabase
 import com.esgi.a4alandroidgroupe16.data.local.CardEntity
 import com.esgi.a4alandroidgroupe16.data.local.CardMediaEntity
+import com.esgi.a4alandroidgroupe16.data.local.CardMediaStorage
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
 import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
+import com.esgi.a4alandroidgroupe16.data.local.MediaType
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +27,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface DeckLibraryState {
     data object Loading : DeckLibraryState
@@ -37,9 +47,12 @@ sealed interface CardEditorState {
     data object Error : CardEditorState
 }
 
-class DecksViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = AppDatabase.getInstance(application)
+class DecksViewModel @JvmOverloads constructor(
+    application: Application,
+    private val database: AppDatabase = AppDatabase.getInstance(application),
+) : AndroidViewModel(application) {
     private val dao = database.flashcardDao()
+    private val mediaStorage = CardMediaStorage(application)
 
     private val _processing = MutableStateFlow(false)
     val processing: StateFlow<Boolean> = _processing.asStateFlow()
@@ -104,7 +117,35 @@ class DecksViewModel(application: Application) : AndroidViewModel(application) {
         _operationError.value = false
         viewModelScope.launch {
             try {
-                dao.deleteDeck(deckId, userId)
+                val mediaUris = database.withTransaction {
+                    val uris = dao.mediaUrisForDeck(deckId, userId)
+                    check(dao.deleteDeck(deckId, userId) == 1)
+                    uris
+                }
+                cleanUnusedMediaResources(mediaUris)
+                onDeleted()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                _operationError.value = true
+            } finally {
+                _processing.value = false
+            }
+        }
+    }
+
+    fun deleteCard(cardId: Long, userId: Long, onDeleted: () -> Unit) {
+        if (_processing.value) return
+        _processing.value = true
+        _operationError.value = false
+        viewModelScope.launch {
+            try {
+                val mediaUris = database.withTransaction {
+                    val uris = dao.mediaUrisForCard(cardId, userId)
+                    check(dao.deleteCardForUser(cardId, userId) == 1)
+                    uris
+                }
+                cleanUnusedMediaResources(mediaUris)
                 onDeleted()
             } catch (exception: CancellationException) {
                 throw exception
@@ -129,10 +170,27 @@ class DecksViewModel(application: Application) : AndroidViewModel(application) {
         _processing.value = true
         _operationError.value = false
         viewModelScope.launch {
+            val copiedUris = mutableListOf<String>()
+            var committed = false
             try {
-                database.withTransaction {
+                val storedMedia = withContext(Dispatchers.IO) {
+                    media.map { item ->
+                        val uri = Uri.parse(item.uri)
+                        if (item.type != MediaType.LINK && uri.scheme == "content") {
+                            val storedUri = mediaStorage.copyIntoAppStorage(uri).toString()
+                            copiedUris += storedUri
+                            item.copy(uri = storedUri)
+                        } else {
+                            item
+                        }
+                    }
+                }
+                val oldUris = database.withTransaction {
                     requireNotNull(dao.findDeck(deckId, userId))
                     require(existingCard == null || existingCard.deckId == deckId)
+                    val previousUris = existingCard?.let {
+                        dao.mediaUrisForCard(it.id, userId)
+                    }.orEmpty()
                     val card = existingCard?.copy(
                         deckId = deckId,
                         frontText = frontText.trim(),
@@ -149,7 +207,7 @@ class DecksViewModel(application: Application) : AndroidViewModel(application) {
                         dao.deleteMediaForCard(card.id)
                         card.id
                     }
-                    media.forEachIndexed { index, item ->
+                    storedMedia.forEachIndexed { index, item ->
                         dao.insertMedia(
                             item.copy(
                                 id = 0,
@@ -158,15 +216,73 @@ class DecksViewModel(application: Application) : AndroidViewModel(application) {
                             )
                         )
                     }
+                    previousUris
                 }
+                committed = true
+                val sourceUris = media
+                    .filter { Uri.parse(it.uri).scheme == "content" }
+                    .map(CardMediaEntity::uri)
+                cleanUnusedMediaResources(oldUris + sourceUris)
                 onSaved()
             } catch (exception: CancellationException) {
+                if (!committed) deleteCopiedMedia(copiedUris)
                 throw exception
-            } catch (_: Exception) {
+            } catch (exception: Exception) {
+                if (!committed) deleteCopiedMedia(copiedUris)
+                Log.e(TAG, "Could not save flashcard and its media", exception)
                 _operationError.value = true
             } finally {
                 _processing.value = false
             }
         }
+    }
+
+    private suspend fun cleanUnusedMediaResources(uris: List<String>) {
+        for (uri in uris.distinct()) {
+            withContext(NonCancellable) {
+                val isReferenced = try {
+                    dao.isMediaUriReferenced(uri)
+                } catch (exception: SQLiteException) {
+                    Log.e(TAG, "Could not check whether a media URI is still in use", exception)
+                    return@withContext
+                }
+                if (isReferenced) return@withContext
+
+                when (Uri.parse(uri).scheme) {
+                    "content" -> try {
+                        getApplication<Application>().contentResolver.releasePersistableUriPermission(
+                            Uri.parse(uri),
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                        )
+                    } catch (exception: SecurityException) {
+                        Log.w(TAG, "Could not release an unused media permission", exception)
+                    }
+
+                    "file" -> try {
+                        withContext(Dispatchers.IO) {
+                            mediaStorage.deleteIfAppOwned(uri)
+                        }
+                    } catch (exception: IOException) {
+                        Log.w(TAG, "Could not delete an unused local media file", exception)
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun deleteCopiedMedia(uris: List<String>) {
+        withContext(NonCancellable + Dispatchers.IO) {
+            uris.forEach { uri ->
+                try {
+                    mediaStorage.deleteIfAppOwned(uri)
+                } catch (exception: IOException) {
+                    Log.w(TAG, "Could not delete an uncommitted media file", exception)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "DecksViewModel"
     }
 }

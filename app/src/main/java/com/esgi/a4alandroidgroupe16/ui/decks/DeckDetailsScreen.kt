@@ -23,15 +23,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.esgi.a4alandroidgroupe16.R
 import com.esgi.a4alandroidgroupe16.data.textReviewDeck
 import com.esgi.a4alandroidgroupe16.data.local.CardWithMedia
+import com.esgi.a4alandroidgroupe16.data.local.CardSide
 import com.esgi.a4alandroidgroupe16.data.local.DeckEntity
 import com.esgi.a4alandroidgroupe16.data.local.DeckType
+import com.esgi.a4alandroidgroupe16.ui.cards.CardFaceContent
 
 @Composable
 internal fun DeckDetailsScreen(
@@ -45,8 +47,10 @@ internal fun DeckDetailsScreen(
     onAddCard: () -> Unit,
     onReview: () -> Unit,
     onEditCard: (Long) -> Unit,
+    onDeleteCard: (Long) -> Unit,
 ) {
     var confirmDelete by rememberSaveable(deck.id) { mutableStateOf(false) }
+    var cardIdToDelete by rememberSaveable(deck.id) { mutableStateOf<Long?>(null) }
     val reviewDeck = remember(deck, cards) { textReviewDeck(deck, cards) }
     val dueCards = reviewDeck.dueCount(System.currentTimeMillis())
 
@@ -101,7 +105,7 @@ internal fun DeckDetailsScreen(
                 }
             }
             if (reviewDeck.cards.size < cards.size) {
-                item { Text(stringResource(R.string.review_text_only)) }
+                item { Text(stringResource(R.string.review_missing_side)) }
             }
             item {
                 Text(stringResource(R.string.deck_cards_heading), style = MaterialTheme.typography.titleLarge)
@@ -110,7 +114,23 @@ internal fun DeckDetailsScreen(
                 item { Text(stringResource(R.string.deck_no_cards)) }
             } else {
                 items(cards, key = { it.card.id }) { card ->
-                    CardPreview(card, onClick = { onEditCard(card.card.id) })
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CardPreview(
+                            card = card,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onEditCard(card.card.id) },
+                        )
+                        TextButton(
+                            enabled = !processing,
+                            onClick = { cardIdToDelete = card.card.id },
+                        ) {
+                            Text(stringResource(R.string.card_delete))
+                        }
+                    }
                 }
             }
         }
@@ -176,6 +196,41 @@ internal fun DeckDetailsScreen(
             },
         )
     }
+
+    val selectedCard = cards.firstOrNull { it.card.id == cardIdToDelete }
+    if (selectedCard != null) {
+        AlertDialog(
+            onDismissRequest = { if (!processing) cardIdToDelete = null },
+            title = { Text(stringResource(R.string.card_delete_confirm_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.card_delete_confirm_message))
+                    if (operationError) {
+                        Text(
+                            stringResource(R.string.card_delete_error),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !processing,
+                    onClick = { onDeleteCard(selectedCard.card.id) },
+                ) {
+                    Text(stringResource(R.string.card_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !processing,
+                    onClick = { cardIdToDelete = null },
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -195,29 +250,28 @@ private fun SummaryTile(modifier: Modifier, value: Int, label: Int) {
 }
 
 @Composable
-private fun CardPreview(card: CardWithMedia, onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+private fun CardPreview(
+    card: CardWithMedia,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    OutlinedCard(onClick = onClick, modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(stringResource(R.string.card_front_label), style = MaterialTheme.typography.labelLarge)
-            Text(
-                card.card.frontText.ifBlank { stringResource(R.string.card_untitled) },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            CardFaceContent(
+                text = card.card.frontText.ifBlank { stringResource(R.string.card_untitled) },
+                media = card.media.filter { it.side == CardSide.FRONT },
+                textStyle = MaterialTheme.typography.bodyLarge,
             )
             Text(stringResource(R.string.card_back_label), style = MaterialTheme.typography.labelLarge)
-            Text(
-                card.card.backText.ifBlank { stringResource(R.string.card_empty_side) },
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            CardFaceContent(
+                text = card.card.backText.ifBlank { stringResource(R.string.card_empty_side) },
+                media = card.media.filter { it.side == CardSide.BACK },
+                textStyle = MaterialTheme.typography.bodyMedium,
             )
-            if (card.media.isNotEmpty()) {
-                Text(stringResource(R.string.card_media_count, card.media.size))
-            }
         }
     }
 }

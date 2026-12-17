@@ -94,4 +94,6 @@ data class ReviewCard(
     val back: String,
     val reviewDueAt: Long?,
     @Embedded val deck: DeckEntity,
+    @Relation(parentColumn = "cardId", entityColumn = "cardId")
+    val media: List<CardMediaEntity> = emptyList(),
 )
